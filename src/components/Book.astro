@@ -1,0 +1,81 @@
+---
+import { services, type Copy } from '../i18n'
+import Icon from './Icon.astro'
+import '../styles/book.css'
+interface Props { copy: Copy }
+const { copy: t } = Astro.props
+const num = (n: number) => String(n).padStart(2, '0')
+---
+<section class="reader" aria-label={t.book.label} data-section="education" data-page="0">
+  <div class="opener wrap">
+    <div class="lead">
+      <p class="label">{t.hero.label}</p>
+      <h1>{t.hero.heading}<span>.</span></h1>
+      <p class="intro">{t.hero.intro}</p>
+      <div class="actions">
+        <a class="button" href="#contact" data-service="education">{t.services.education.action}<Icon name="up-right"/></a>
+        <a class="text-link" href="#education"><Icon name="book" size={21}/>{t.hero.explore}</a>
+      </div>
+    </div>
+    <a href="#education" class="cover" aria-label={t.hero.explore} tabindex="-1">
+      <picture>
+        <source media="(max-width:759px)" srcset="/art/education-mobile.webp"/>
+        <img src="/art/education.webp" alt="" width="820" height="1230" fetchpriority="high" />
+      </picture>
+    </a>
+    <a class="scroll-cue" href="#education">
+      <span aria-hidden="true"></span>{t.hero.scroll}<Icon name="down" size={15}/>
+    </a>
+  </div>
+
+  <div class="volume">
+    <div class="sheets">
+      {services.map((name,index) => {
+        const chapter = t.services[name]
+        return (
+          <article class="chapter" id={name} tabindex="-1" aria-labelledby={name + '-title'}>
+            <picture class="picture">
+              <source media="(max-width:759px)" srcset={'/art/' + name + '-mobile.webp'} />
+              <img src={'/art/' + name + '.webp'} alt="" width="512" height={index ? 1024 : 768}
+                loading={index ? 'lazy' : 'eager'} />
+            </picture>
+            <div class="paper">
+              <div class="imprint">
+                <img width="64" height="48" src={'/brand/' + name + '.webp'} alt=""/>
+                <span>{chapter.name}</span>
+                <small>{t.book.chapter} {num(index + 1)}</small>
+              </div>
+              <h2 id={name + '-title'}>{chapter.heading}</h2>
+              <p class="summary">{chapter.intro}</p>
+              <div class="roadmap">
+                {chapter.items.map((step,i) => (
+                  <details name={'roadmap-' + name} open={i === 0}>
+                    <summary>
+                      <span class="stop">{num(i+1)}</span>
+                      <span class="step-name">{step.title}</span>
+                      <i aria-hidden="true"></i>
+                    </summary>
+                    <p>{step.detail}</p>
+                  </details>
+                ))}
+              </div>
+              <a class="button" href="#contact" data-service={name}>
+                <span>{chapter.action}</span><Icon name="up-right" size={18}/>
+              </a>
+            </div>
+          </article>
+        )
+      })}
+    </div>
+    <div class="book-nav" hidden>
+      <button type="button" class="previous" aria-label={t.book.previous}><Icon name="left" size={19}/><span>{t.book.cover}</span></button>
+      <div class="page-count" aria-live="polite" aria-atomic="true">
+        <b>01</b>
+        <span class="progress"></span>
+        <span>{num(services.length)}</span>
+      </div>
+      <button type="button" class="next" aria-label={t.book.next}><span>{t.services.travel.name}</span><Icon name="right" size={19}/></button>
+    </div>
+  </div>
+  <canvas class="book-canvas" aria-hidden="true"></canvas>
+</section>

@@ -1,0 +1,35 @@
+form { display: grid; gap: 22px; position: relative }
+.field { display: grid; gap: 8px }
+label, legend { font-weight: 550; line-height: 1.4; letter-spacing: -.02em }
+label span { font-weight: 400; color: var(--slate) }
+input, select, textarea { font-size: 16px; width: 100%; min-width: 0; padding: 13px 15px; border: 1px solid #878b8c; border-radius: 6px; background: white }
+input::placeholder, textarea::placeholder { color: var(--slate); opacity: 1 }
+textarea { resize: vertical; min-height: 120px }
+select { appearance: none; padding-right: 44px }
+.select-box { position: relative }
+.select-box svg { position: absolute; top: 50%; right: 17px; transform: translateY(-50%); pointer-events: none }
+fieldset { padding: 0; border: none; margin: 0; min-width: 0 }
+legend { padding: 0 }
+.channels, .channels label, .consent { display: flex; align-items: center; flex-wrap: wrap; gap: 12px }
+.channels { gap: 8px 30px; margin-top: 6px }
+.channels label, .consent { min-height: 44px; cursor: pointer; font-weight: 400 }
+input[type=checkbox], input[type=radio] { cursor: pointer; accent-color: var(--red); width: 19px; height: 19px; flex: none; margin: 0 }
+.consent { flex-wrap: nowrap; align-items: flex-start; font-size: 15px; min-height: 0 }
+.consent input { margin-top: 2px }
+.consent a { color: var(--carbon); text-decoration: underline; text-underline-offset: 3px }
+.trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(100%) }
+.invalid, form [role=status].failed { color: var(--red); font-size: 15px }
+[aria-invalid=true] { border-color: var(--red) }
+.preview { margin-top: 16px; max-width: 44ch; border-inline-start: 2px solid var(--slate); padding-left: 12px; color: var(--slate); font-size: 14px }
+form [role=status]:empty { margin-top: -22px }
+form .button:disabled { cursor: wait; background: var(--slate) }
+form[aria-busy=true] .button svg { display: none }
+form[aria-busy=true] .button::after { content: ''; width: 15px; height: 15px; border: 2px solid white; border-right-color: transparent; border-radius: 50% }
+@media (prefers-reduced-motion: no-preference) {
+  form[aria-busy=true] .button::after { animation: spin .75s linear infinite }
+}
+@keyframes spin { to { transform: rotate(360deg) } }
+.receipt { display: grid; justify-items: start; gap: 16px }
+.receipt p { display: flex; align-items: center; gap: 14px; font-size: 22px }
+.receipt .text-link { color: var(--red) }
+@media(max-width: 759px) { form .button { width: 100% } }

@@ -1,0 +1,286 @@
+.reader {
+  --room: calc(100svh - var(--bar));
+  --ink: #24262a;
+  --sheet: #fbf9f4;
+  position: relative;
+  isolation: isolate;
+  background: var(--paper);
+  overflow: clip;
+  overflow-anchor: none;
+}
+.reader::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(var(--paper) 43%, transparent 60% 86%, var(--paper)),
+    url('/art/mist.webp') bottom right / auto 61% no-repeat;
+  opacity: .85;
+}
+.reader:not([data-page="0"])::before { opacity: .44 }
+.opener {
+  position: relative;
+  display: grid;
+  align-items: center;
+  justify-items: start;
+  align-content: center;
+  gap: 25px;
+  padding-block: 36px 22px;
+  min-height: var(--room);
+}
+.lead, .scroll-cue { z-index: 2; position: relative }
+.scroll-cue {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 13px var(--mono);
+  justify-self: center;
+  min-height: 40px;
+}
+.scroll-cue span {
+  width: 17px;
+  height: 25px;
+  border-radius: 10px;
+  border: 1.5px solid currentColor;
+  display: grid;
+  justify-items: center;
+}
+.scroll-cue span::before { content:''; width: 2px; height: 6px; background: currentColor; margin-top: 4px }
+.scroll-cue:hover { color: var(--red) }
+.cover {
+  display: block;
+  justify-self: center;
+  width: min(54vw, 25svh, 260px);
+  aspect-ratio: .701;
+  position: relative;
+}
+.cover picture {
+  position: absolute;
+  inset: 0;
+  transform: perspective(1400px) rotateX(12deg) rotateY(-13deg) rotateZ(7deg);
+  transform-origin: center;
+  border-radius: 5px;
+  background: var(--red);
+  box-shadow: -3px 5px #9e1117, -5px 8px #6d1016, -8px 13px #a31a22, -12px 27px 36px #24140450;
+  overflow: hidden;
+}
+.cover img { width: 90%; margin-left: 10%; height: 100%; object-fit: fill }
+.cover picture::after {
+  position: absolute;
+  content: '';
+  inset: 0;
+  background: linear-gradient(90deg,#811117,var(--red) 4%,#901117 8%,var(--red) 9% 10%,transparent 10%);
+}
+.book-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+.volume {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: var(--room);
+  padding: 26px 0 12px;
+  gap: 16px;
+}
+.sheets {
+  width: min(calc(100% - 34px), 540px);
+  position: relative;
+  display: grid;
+  background: var(--sheet);
+  box-shadow: 0 2px #c9bead, 0 5px white, 0 8px #d5cab7, 0 12px var(--red), 0 20px 38px #16191d30;
+  border-radius: 2px 6px 6px 2px;
+  outline: 4px solid var(--red);
+}
+.chapter {
+  position: relative;
+  display: grid;
+  color: var(--carbon);
+  grid-template-rows: clamp(88px, 14svh, 158px) 1fr;
+  scroll-margin-top: 18px;
+  min-width: 0;
+}
+.chapter:focus-visible { outline-offset: 9px }
+.picture { display: block; min-width: 0; min-height: 0; position: relative }
+.picture img { position: absolute; inset: 0; height: 100%; width: 100%; object-fit: cover; object-position: 50% 32% }
+#education .picture img { object-position: 50% 15% }
+.paper {
+  background: linear-gradient(90deg,#d9d1c15e,transparent 5% 97%,#e1dbd130);
+  padding: 14px 6% 24px 7%;
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  min-width: 0;
+}
+.imprint {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  font: 14px var(--mono);
+}
+.imprint img { width: 46px; height: auto; mix-blend-mode: multiply; margin-left: -5px }
+.imprint small { color: var(--slate); margin-left: auto; font: 12px var(--mono) }
+.chapter h2 {
+  margin-block: 12px;
+  font-size: clamp(26px,7.2vw,33px);
+  letter-spacing: -.05em;
+  text-wrap: pretty;
+}
+.summary { color: var(--slate); font-size: 15px; line-height: 1.48; letter-spacing: -.013em }
+.roadmap { margin-block: 15px 19px; width: 100%; --dot: 29px; --gap: 10px }
+.roadmap details { position: relative }
+.roadmap details:not(:last-child)::after {
+  content: '';
+  border-left: 1px dashed #b6a995;
+  position: absolute;
+  top: calc(24px + var(--dot) / 2 + 2px);
+  bottom: calc(var(--dot) / 2 - 22px);
+  left: calc(var(--dot) / 2);
+}
+.roadmap summary {
+  display: grid;
+  grid-template-columns: var(--dot) 1fr 14px;
+  align-items: center;
+  list-style: none;
+  gap: var(--gap);
+  font-size: 15px;
+  min-height: 48px;
+  font-weight: 580;
+  line-height: 1.28;
+  letter-spacing: -.027em;
+}
+.roadmap summary::-webkit-details-marker { display: none }
+.roadmap .stop {
+  display: grid;
+  place-items: center;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+  font: 12px var(--mono);
+  border: 1px solid #c2b8aa;
+  background: var(--sheet);
+  z-index: 1;
+}
+.roadmap summary i { width: 14px; height: 14px; position: relative }
+.roadmap summary i::before, .roadmap summary i::after { content: ''; position: absolute; inset: 6px 0; background: currentColor }
+.roadmap details:not([open]) i::after { transform: rotate(90deg) }
+.roadmap details[open] summary, .roadmap summary:hover { color: var(--red) }
+.roadmap details[open] .stop { color: white; background: var(--red); border-color: transparent }
+.roadmap p {
+  padding: 0 4px 10px calc(var(--dot) + var(--gap));
+  color: var(--slate);
+  font-size: 14px;
+  line-height: 1.48;
+  letter-spacing: -.01em;
+}
+.paper .button {
+  font-size: 14px;
+  padding: 12px 17px;
+  min-height: 44px;
+  margin-top: auto;
+  border-radius: 5px;
+}
+.book-nav {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  width: min(91vw, 550px);
+  position: relative;
+  z-index: 3;
+  font-size: 14px;
+  margin-top: 5px;
+}
+.book-nav button { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 530 }
+.book-nav button:hover { color: var(--red) }
+.book-nav .previous { justify-self: start }
+.book-nav .next { justify-self: end }
+.page-count { display: flex; gap: 10px; align-items: center; font: 12px var(--mono); color: var(--slate) }
+.page-count b { font-weight: 400; color: var(--red) }
+.progress { height: 2px; width: clamp(42px, 13vw, 110px); background: #16191d35 }
+.progress::before { display: block; content:''; height: 100%; background: var(--red); width: var(--read, 25%) }
+@media (min-width: 760px) {
+  .reader::before { background: linear-gradient(var(--paper) 10%, transparent 34% 86%, var(--paper)),url('/art/mist.webp') bottom right / 100% 91% no-repeat }
+  .opener { grid-template-columns: 54% 46%; gap: 0; padding-block: 60px 80px }
+  .cover { width: min(30vw, 43svh, 460px); left: 1% }
+  .scroll-cue { position: absolute; bottom: max(14px, 3.5svh); left: 0; font-size: 14px }
+  .volume { padding: 27px 0 10px; gap: 19px }
+  .sheets {
+    width: min(87vw, clamp(945px, calc((100svh - var(--bar) - 120px) * 1.8), 1320px));
+    min-height: min(76vw, clamp(480px, calc(100svh - var(--bar) - 122px), 790px));
+    border-radius: 5px;
+  }
+  .chapter { grid-template: auto / 1fr 1fr }
+  .picture img { object-position: center 40% }
+  #education .picture img { object-position: center 8% }
+  .paper {
+    background: linear-gradient(90deg, #998a7650, #ebdfd333 5%,transparent 10% 97%,#e1dbd130);
+    padding: clamp(20px, 3.4svh, 46px) 8.1% clamp(27px, 4.6svh, 54px) 10%;
+  }
+  .imprint { font-size: 16px; gap: 10px }
+  .imprint small { font-size: 13px }
+  .imprint img { width: clamp(48px, 4.1vw, 66px); margin-left: -7px }
+  .chapter h2 { font-size: clamp(31px, min(3.4vw,5svh), 54px); margin-block: clamp(12px, 2svh, 25px) }
+  .summary { font-size: clamp(15px, min(1.22vw, 2svh), 19px) }
+  .roadmap { --dot: 34px; --gap: clamp(12px,1.12vw,20px); margin-block: auto; padding-block: clamp(16px,2svh,24px) }
+  .roadmap summary { font-size: clamp(16px, min(1.45vw,2.35svh), 22px); min-height: clamp(48px, 6.55svh, 68px) }
+  .roadmap details:not(:last-child)::after { top: 39px; bottom: -7px }
+  .roadmap p { padding-right: 18px; font-size: clamp(14px, min(1.19vw,1.9svh), 18px) }
+  .paper .button { font-size: clamp(15px,1.1vw,17px); margin-top: 0; padding: 14px 20px }
+  .book-nav { width: min(65vw, 540px); font-size: 16px }
+  .book-nav button { gap: 14px }
+  .page-count { gap: 14px; font-size: 14px }
+}
+@media (min-width: 760px) and (max-height: 750px) {
+  .volume { padding: 20px 0 6px; gap: 12px }
+  .paper { padding-block: 18px 22px }
+  .chapter h2 { font-size: clamp(26px, 3vw, 34px); margin-block: 11px }
+  .roadmap summary { min-height: 43px; font-size: 16px }
+  .roadmap { padding-block: 9px 15px; --dot: 29px }
+  .imprint img { width: 44px }
+  .roadmap details:not(:last-child)::after { top: 34px }
+}
+@media (max-width: 759px) and (max-height: 825px) {
+  .opener { gap: 16px; padding-block: 21px 8px }
+  .cover { width: min(54vw,22svh) }
+  .volume { padding-top: 15px; gap: 6px }
+  .chapter { grid-template-rows: 79px 1fr }
+  .paper { padding-top: 10px; padding-bottom: 16px }
+  .chapter h2 { margin-block: 8px }
+  .summary, .roadmap p { font-size: 14px }
+  .roadmap { margin-block: 9px 12px }
+  .roadmap summary { min-height: 44px }
+}
+@media (max-width: 359px) {
+  .book-nav { font-size: 13px; width: 94vw }
+  .page-count, .book-nav button { gap: 6px }
+  .summary, .roadmap p { line-height: 1.36 }
+  .opener { gap: 10px; padding-block: 10px }
+  .opener .label, .scroll-cue { display: none }
+  .opener .intro, .opener .actions { margin-top: 12px }
+  .opener .actions { gap: 4px }
+}
+.reader.ready { display: grid; grid-template-columns: minmax(0,1fr) }
+.ready .opener, .ready .volume, .ready .chapter { grid-area: 1 / 1 }
+.ready .opener, .ready .volume, .ready .chapter { visibility: hidden }
+.ready[data-page="0"] .opener,
+.ready:not([data-page="0"]) .volume,
+.ready .chapter.current { visibility: visible }
+.ready[data-page="0"] .volume { height: var(--room); min-height: 0; overflow: clip }
+.ready:not([data-page="0"]) .opener { height: var(--room); min-height: 0 }
+.reader.rendered .sheets { background: none; box-shadow: none; outline: 0 }
+.rendered .cover picture, .rendered .picture img { opacity: 0 }
+.rendered .paper { position: relative; z-index: 2; background: transparent }
+.reader.flipping .paper, .reader.flipping .lead, .reader.flipping .scroll-cue { opacity: 0; pointer-events: none }
+.reader.flipping .book-nav { pointer-events: none }
+.reader:not(.ready) .chapter + .chapter { border-top: 4px solid var(--red) }
+.reader:not(.ready) .scroll-cue { position: relative; bottom: auto }
+@media (prefers-reduced-motion: no-preference) {
+  .progress::before { transition: width .45s ease }
+  .lead, .scroll-cue { transition: opacity .24s }
+}

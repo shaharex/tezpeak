@@ -1,0 +1,22 @@
+---
+interface Props {
+  name: 'up-right' | 'down' | 'up' | 'right' | 'left' | 'check' | 'chevron' | 'menu' | 'close' | 'book'
+  size?: number
+}
+const { name, size = 20 } = Astro.props
+const paths = {
+  'up-right': 'M5 19 19 5M6 5h13v13',
+  down: 'M12 3v18m-8-8 8 8 8-8',
+  up: 'M12 21V3m-8 8 8-8 8 8',
+  right: 'M3 12h18m-8-8 8 8-8 8',
+  left: 'M21 12H3m8 8-8-8 8-8',
+  book: 'M12 6Q8 3 2 4v15q5-1 10 2 5-3 10-2V4q-6-1-10 2v15',
+  check: 'm4 12 5 5L20 6',
+  chevron: 'm5 9 7 7 7-7',
+  menu: 'M3 8h18M3 16h18',
+  close: 'M5 5l14 14M19 5 5 19',
+}
+---
+<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d={paths[name]} />
+</svg>

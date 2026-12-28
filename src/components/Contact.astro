@@ -1,0 +1,81 @@
+---
+import { services, type Copy } from '../i18n'
+import Icon from './Icon.astro'
+import '../styles/form.css'
+interface Props { copy: Copy; policy?: string }
+const { copy, policy } = Astro.props
+const t = copy.form
+const endpoint = import.meta.env.PUBLIC_GOOGLE_SCRIPT_URL?.trim()
+const live = Boolean(endpoint && policy)
+---
+<section class="contact" aria-labelledby="contact" data-part="contact">
+  <div class="wrap two-col">
+    <div>
+      <h2 id="contact" tabindex="-1">{copy.nav.contact}</h2>
+      <p class="description">{t.intro}</p>
+      {!live && <p class="preview">{t.preview}</p>}
+    </div>
+    <div>
+      <form method="post" action={live ? endpoint : undefined} id="enquiry" data-live={String(live)}
+        data-invalid={t.invalid} data-email={t.invalidEmail} data-consent={t.invalidConsent}>
+        <div class="field">
+          <label for="direction">{t.direction}</label>
+          <div class="select-box">
+            <select name="direction" id="direction" required>
+              <option value="" data-hint={t.hint}>{t.choose}</option>
+              {services.map(key => (
+                <option value={key} data-hint={copy.services[key].hint}>{copy.services[key].name}</option>
+              ))}
+            </select>
+            <Icon name="chevron" size={18}/>
+          </div>
+          <small class="invalid" hidden></small>
+        </div>
+        <div class="field">
+          <label for="name">{t.name}</label>
+          <input type="text" name="name" id="name" required maxlength="100" autocomplete="name" />
+          <small class="invalid" hidden></small>
+        </div>
+        <fieldset>
+          <legend>{t.channel}</legend>
+          <div class="channels">
+            <label><input type="radio" name="channel" value="email" checked /> {t.email}</label>
+            <label><input type="radio" name="channel" value="messenger" /> {t.messenger}</label>
+          </div>
+        </fieldset>
+        <div class="field">
+          <label for="reply" data-email-label={t.emailAddress} data-app-label={t.handle}>{t.emailAddress}</label>
+          <input type="email" name="contact" id="reply" data-example={t.handleHint} required maxlength="180" autocomplete="email" spellcheck="false" />
+          <small class="invalid" hidden></small>
+        </div>
+        <div class="field">
+          <label for="message">{t.message} <span>({t.optional})</span></label>
+          <textarea rows="4" name="message" id="message" maxlength="2400" autocomplete="off" placeholder={t.hint}></textarea>
+        </div>
+        <div class="trap" aria-hidden="true">
+          <input name="website" tabindex="-1" autocomplete="off" aria-label={t.website} />
+        </div>
+        <div class="field">
+          <label class="consent">
+            <input type="checkbox" name="consent" value="yes" required id="consent" />
+            <span>{t.consent} {policy && <a href={policy} target="_blank" rel="noopener">{t.privacy}</a>}</span>
+          </label>
+          <small class="invalid" hidden></small>
+        </div>
+        <div>
+          <button class="button" type="submit" disabled={!live}>
+            <span>{live ? t.send : t.previewButton}</span><Icon name="up-right" />
+          </button>
+        </div>
+        <p role="status" aria-live="polite" data-check={t.previewResult} data-failure={t.error} data-sending={t.sending}></p>
+      </form>
+      <div class="receipt" hidden tabindex="-1" role="status">
+        <p><Icon name="check" size={28}/>{t.sent}</p>
+        <button type="button" class="text-link">{t.another}<Icon name="right" size={18}/></button>
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+  import '../scripts/contact'
+</script>

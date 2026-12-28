@@ -1,0 +1,105 @@
+---
+import '@fontsource-variable/inter'
+import interUrl from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
+import '@fontsource/dm-mono/latin-400.css'
+import '../styles/site.css'
+import { services, translations, localePath, defaultLocale, type Copy } from '../i18n'
+import Book from '../components/Book.astro'
+import Contact from '../components/Contact.astro'
+import Icon from '../components/Icon.astro'
+
+export function getStaticPaths() {
+  return Object.entries(translations).map(([locale, copy]) => ({
+    params: { locale: locale === defaultLocale ? undefined : locale },
+    props: { locale, copy },
+  }))
+}
+
+interface Props { locale: string; copy: Copy }
+const { locale, copy: t } = Astro.props
+const locales = Object.entries(translations)
+const policy = import.meta.env.PUBLIC_PRIVACY_URL
+---
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f4f2ee" />
+    <link rel="preload" href={interUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/art/mist.webp" as="image" fetchpriority="high" />
+    <link rel="icon" href="/brand/logo.png" />
+    <title>{t.title}</title>
+    <meta name="description" content={t.description}/>
+  </head>
+  <body id="top">
+    <a class="skip button" href="#main">{t.nav.skip}</a>
+    <header>
+      <div class="wrap head-row">
+        <a href="#top" class="logo" aria-label={t.nav.home} translate="no">
+          <img alt="" src="/brand/logo.png" width="72" height="72" />
+          TezPeak
+        </a>
+        <nav id="navigation" aria-label={t.nav.main}>
+          {services.map((name, i) => (
+            <a href={'#' + name} data-link={name} aria-current={i === 0 ? 'location' : undefined}>{t.services[name].name}</a>
+          ))}
+          <a href="#about" data-link="about">{t.nav.about}</a>
+          {locales.length > 1 && <details class="languages">
+            <summary aria-label={t.nav.languages}>{locale.toUpperCase()} <Icon name="chevron" size={14}/></summary>
+            <div>
+              {locales.map(([code, dict]) => <a lang={code} hreflang={code} href={localePath(code)} aria-current={code === locale ? 'page' : undefined}>{dict.language}</a>)}
+            </div>
+          </details>}
+        </nav>
+        <a class="button header-contact" href="#contact">{t.nav.contact}<Icon size={17} name="up-right" /></a>
+        <button class="menu" aria-expanded="false" aria-controls="navigation" aria-label={t.nav.menu}>
+          <Icon name="menu" size={26} /><Icon name="close" size={26} />
+        </button>
+      </div>
+    </header>
+    <main id="main">
+      <Book copy={t} />
+      <section class="about" data-part="about" aria-labelledby="about">
+        <div class="wrap two-col">
+          <div>
+            <p class="label">{t.about.label}</p>
+            <h2 tabindex="-1" id="about">{t.about.heading}</h2>
+          </div>
+          <div class="story">
+            <p>{t.about.story}</p><p>{t.about.scope}</p>
+          </div>
+        </div>
+      </section>
+      <Contact copy={t} policy={policy} />
+    </main>
+    <footer>
+      <div class="wrap footer-inner">
+        <a href="#top" class="logo" aria-label={t.nav.home} translate="no">
+          <img alt="" src="/brand/logo.png" width="72" height="72" loading="lazy" />
+          TezPeak
+        </a>
+        <div class="footer-links">
+          {services.map(name => <a href={'#' + name}>{t.services[name].name}</a>)}
+          <a href="#about">{t.nav.about}</a>
+          <a href="#contact">{t.nav.contact}</a>
+        </div>
+        <a href="#top" class="round" aria-label={t.nav.top}><Icon name="up" /></a>
+        <div class="legal">
+          <span>© {new Date().getFullYear()} TezPeak</span>
+          {policy && <a href={policy}>{t.form.privacy}</a>}
+          <button class="motion" id="motion" hidden aria-pressed="false">
+            {t.nav.motion}
+            <span>{t.nav.off}</span><span>{t.nav.on}</span>
+          </button>
+        </div>
+      </div>
+    </footer>
+    <script>
+      import '../scripts/navigation'
+    </script>
+    <script>
+      import '../scripts/reader'
+    </script>
+  </body>
+</html>
