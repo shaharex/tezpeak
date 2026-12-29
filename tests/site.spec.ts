@@ -11,7 +11,7 @@ async function complete(page: Page) {
   await page.locator('#consent').check()
 }
 
-test('one book with four illustrated chapters, twelve steps and working enquiry shortcuts', async ({page}) => {
+test('one book with four chapters, twelve steps and working enquiry shortcuts', async ({page}) => {
   await page.goto('/')
   await expect(page.locator('h1')).toContainText('Study in China')
   await expect(page.locator('.reader canvas')).toHaveCount(1)
@@ -122,6 +122,78 @@ test('missing 3D bundle still allows chapter selection and enquiries', async ({p
   await expect(page.locator('.reader')).not.toHaveClass(/rendered/)
   await page.locator('#education [data-service]').click()
   await expect(page.locator('#direction')).toHaveValue('education')
+})
+test('clicking each 3D object opens its step and updates the caption', async ({page,browserName}) => {
+  test.skip(browserName !== 'chromium', 'Geometry picking is tested in desktop Chrome')
+  await page.goto('/#education')
+  await expect(page.locator('.reader')).toHaveClass(/has-model/,{timeout:12000})
+  // Points on the geometry, away from the numbered HTML buttons.
+  const hits = [
+    [[.49,.52],[.277,.73],[.667,.736]],
+    [[.38,.45],[.445,.65],[.56,.7]],
+    [[.261,.663],[.437,.47],[.707,.69]],
+    [[.285,.691],[.515,.49],[.612,.749]],
+  ]
+  for (const [i,section] of sections.entries()) {
+    if (i) await page.locator('.book-nav .next').click()
+    const chapter = page.locator('#'+section)
+    const stage = chapter.locator('.stage')
+    await expect(stage).toBeVisible()
+    const rect = (await stage.boundingBox())!
+    for (const j of [1,2,0]) {
+      const [x,y] = hits[i][j]
+      const pin = stage.locator('.pin').nth(j)
+      const position = {x:x*rect.width,y:y*rect.height}
+      await expect(stage.evaluate((el,point) => {
+        const box = el.getBoundingClientRect()
+        return document.elementFromPoint(box.left+point.x,box.top+point.y) === el
+      },position)).resolves.toBe(true)
+      await stage.click({position})
+      await expect(chapter.locator('details p').nth(j)).toBeVisible()
+      await expect(pin).toHaveAttribute('aria-pressed','true')
+      await expect(chapter.locator('.model-caption')).toHaveText((await pin.getAttribute('data-tip'))!)
+    }
+    await chapter.locator('summary').nth(1).click()
+    await expect(stage.locator('.pin').nth(1)).toHaveAttribute('aria-pressed','true')
+    await stage.locator('.pin').nth(2).press('Enter')
+    await expect(chapter.locator('details p').nth(2)).toBeVisible()
+  }
+})
+test('the mobile scene works without landscape images or automatic motion', async ({page, browserName}) => {
+  test.skip(browserName !== 'webkit','Mobile WebKit has a touch screen')
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.route('**/art/**',route=>route.abort())
+  await page.goto('/#travel')
+  await expect(page.locator('.reader')).toHaveClass(/has-model/,{timeout:12000})
+  for (const id of ['travel','media','trade']) {
+    if (id !== 'travel') await page.locator('.book-nav .next').tap()
+    const chapter = page.locator('#'+id)
+    await expect(chapter.locator('.stage')).toBeInViewport({ratio:1})
+    for (const i of [2,1,0]) {
+      await chapter.locator('.pin').nth(i).tap()
+      await expect(chapter.locator('details p').nth(i)).toBeVisible()
+      await expect(chapter.locator('.pin[aria-pressed=true]')).toHaveCount(1)
+    }
+  }
+})
+test('rotating the model moves the anchors without changing chapters or selecting a step', async ({page,browserName}) => {
+  test.skip(browserName !== 'chromium', 'Pointer dragging is tested in desktop Chrome')
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto('/#education')
+  await expect(page.locator('.reader')).toHaveClass(/has-model/,{timeout:12000})
+  const stage = page.locator('#education .stage')
+  const pin = stage.locator('button').nth(1)
+  const before = await pin.getAttribute('style')
+  const {x,y,width,height} = (await stage.boundingBox())!
+  await page.mouse.move(x+.5*width,y+.7*height)
+  await page.mouse.down()
+  await page.mouse.move(x+.27*width,y+.7*height,{steps:5})
+  await page.mouse.up()
+  await expect(pin).not.toHaveAttribute('style',before!)
+  await expect(page.locator('#education')).toBeVisible()
+  await expect(page.locator('#education details').first()).toHaveAttribute('open','')
+  await pin.click()
+  await expect(page.locator('#education details p').nth(1)).toBeVisible()
 })
 test('preview validates contact and consent locally and preserves channel values', async ({page}) => {
   const posts: string[] = []

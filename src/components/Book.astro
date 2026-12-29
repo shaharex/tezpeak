@@ -34,11 +34,16 @@ const num = (n: number) => String(n).padStart(2, '0')
         const chapter = t.services[name]
         return (
           <article class="chapter" id={name} tabindex="-1" aria-labelledby={name + '-title'}>
-            <picture class="picture">
-              <source media="(max-width:759px)" srcset={'/art/' + name + '-mobile.webp'} />
-              <img src={'/art/' + name + '.webp'} alt="" width="512" height={index ? 1024 : 768}
-                loading={index ? 'lazy' : 'eager'} />
-            </picture>
+            <div class="diorama" role="group" aria-label={chapter.name}>
+              <div class="stage">
+                {chapter.items.map((step,i) => (
+                  <button type="button" class="pin" aria-label={num(i+1) + ' · ' + step.object + ' · ' + step.title}
+                    aria-controls={name + '-step-' + i} aria-pressed={i === 0}
+                    data-tip={step.tip}>{num(i+1)}</button>
+                ))}
+              </div>
+              <p class="model-caption" aria-live="polite" aria-atomic="true" data-hint={t.book.explore}>{t.book.explore}</p>
+            </div>
             <div class="paper">
               <div class="imprint">
                 <img width="64" height="48" src={'/brand/' + name + '.webp'} alt=""/>
@@ -49,7 +54,7 @@ const num = (n: number) => String(n).padStart(2, '0')
               <p class="summary">{chapter.intro}</p>
               <div class="roadmap">
                 {chapter.items.map((step,i) => (
-                  <details name={'roadmap-' + name} open={i === 0}>
+                  <details name={'roadmap-' + name} id={name + '-step-' + i} open={i === 0}>
                     <summary>
                       <span class="stop">{num(i+1)}</span>
                       <span class="step-name">{step.title}</span>

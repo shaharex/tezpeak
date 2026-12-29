@@ -27,18 +27,11 @@ function wash(ctx: Brush, start: number, end: number, stops: [number,string][]) 
   ctx.fillRect(start, 0, end - start, ctx.canvas.height)
 }
 
-function crop(ctx: Brush, img: HTMLImageElement, width: number, height: number, fy: number) {
-  if (!img.naturalWidth) return
-  const ratio = Math.max(width / img.naturalWidth, height / img.naturalHeight)
-  const w = width / ratio, h = height / ratio
-  ctx.drawImage(img, (img.naturalWidth-w)/2, (img.naturalHeight-h)*fy, w,h, 0,0,width,height)
-}
-
 export function binding(image: HTMLImageElement) {
   const ctx = drawing(840, 1200)
   ctx.fillStyle = '#a3141d'
   ctx.fillRect(0,0,840,1200)
-  ctx.drawImage(image, 84,0,756,1200)
+  if (image.naturalWidth) ctx.drawImage(image, 84,0,756,1200)
   wash(ctx, 0, 86, [[0,'#7f0d17'],[.1,'#bf1624'],[.24,'#d12029'],[.66,'#b60f1c'],[.78,'#730d12'],[.83,'#da343a'],[1,'#b61018']])
   for (let x = 0; x < 86; x += 3) {
     ctx.fillStyle = '#ffffff16'
@@ -67,16 +60,7 @@ export function endpaper() {
   return ctx.canvas
 }
 
-export function painting(article: HTMLElement, width: number, height: number) {
-  const img = article.querySelector<HTMLImageElement>('.picture img')!
-  const ctx = drawing(840, 840 * height/width)
-  ctx.fillStyle = '#f4f2ee'
-  ctx.fillRect(0,0,840,ctx.canvas.height)
-  crop(ctx,img,840,ctx.canvas.height,article.id === 'education' ? .08 : .4)
-  return ctx.canvas
-}
-
-export function printPage(article: HTMLElement, mobile: boolean, artworkOnly = false) {
+export function printPage(article: HTMLElement, mobile: boolean) {
   const paper = article.querySelector<HTMLElement>('.paper')!
   const bounds = (mobile ? article : paper).getBoundingClientRect()
   const {width, height} = bounds
@@ -85,11 +69,6 @@ export function printPage(article: HTMLElement, mobile: boolean, artworkOnly = f
   ctx.scale(ratio,ratio)
   ctx.fillStyle = '#fbf9f4'
   ctx.fillRect(0,0,width,height)
-  if (mobile) {
-    const img = article.querySelector<HTMLImageElement>('.picture img')!
-    crop(ctx, img, width, img.getBoundingClientRect().height, article.id === 'education' ? .15 : .32)
-  }
-  if (artworkOnly) return ctx.canvas
   // Browser line boxes retain the chosen font's real wrapping in every language.
   const box = (el: Element) => {
     const r = el.getBoundingClientRect()

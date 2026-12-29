@@ -8,6 +8,8 @@ const canvas = reader.querySelector('canvas')!
 const controls = reader.querySelector<HTMLElement>('.book-nav')!
 const previous = controls.querySelector<HTMLButtonElement>('.previous')!
 const next = controls.querySelector<HTMLButtonElement>('.next')!
+const previousLabel = previous.getAttribute('aria-label')
+const nextLabel = next.getAttribute('aria-label')
 const counter = controls.querySelector('b')!
 const motion = document.querySelector<HTMLButtonElement>('#motion')!
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
@@ -21,6 +23,7 @@ const chapterIndex = () => ids.indexOf(location.hash.slice(1))
 let page = Math.max(0,chapterIndex())
 let book: ReturnType<typeof createBook> | undefined
 let frame = 0
+let reveal = 1
 let busy = false
 let token = 0
 let disabled = false
@@ -40,6 +43,8 @@ function activate(index: number) {
   if (index > 0) {
     previous.querySelector('span')!.textContent = labels[index-1]
     next.querySelector('span')!.textContent = labels[index+1]
+    previous.setAttribute('aria-label',labels[index-1] + ' · ' + previousLabel)
+    next.setAttribute('aria-label',labels[index+1] + ' · ' + nextLabel)
     counter.textContent = String(index).padStart(2,'0')
     controls.style.setProperty('--read', (index/chapters.length)*100 + '%')
   }
@@ -48,6 +53,7 @@ function activate(index: number) {
 
 function stop() {
   token++
+  reveal = 1
   cancelAnimationFrame(frame)
   busy = false
   reader.classList.remove('flipping')
@@ -57,17 +63,40 @@ function fallback() {
   book?.dispose()
   book = undefined
   reader.classList.remove('rendered')
+  reader.classList.remove('has-model')
+  reader.classList.add('no-model')
   canvas.hidden = true
   motion.hidden = true
   failed = true
 }
+const animateBook = () => !disabled && !reduce.matches && !lowPower
 function repaint() {
-  if (!book || busy || disabled || reduce.matches) return
+  if (!book || busy) return
   try {
+    const animate = animateBook()
     book.resize()
-    book.rest(page)
-    reader.classList.add('rendered')
+    book.rest(page,animate,reveal)
+    reader.classList.toggle('rendered',animate)
+    reader.classList.toggle('has-model',page > 0 && reveal === 1)
   } catch { fallback() }
+}
+
+// Continue the rise after the leaf lands, or start it here for a direct link.
+// Text and book controls remain accessible throughout.
+function showPage(initial = 0) {
+  if (!page || !animateBook()) return repaint()
+  reveal = Math.max(.001,initial)
+  repaint()
+  if (!book) return
+  let start: number | undefined
+  function rise(time: number) {
+    start ??= time
+    reveal = Math.min(1, initial+(time-start)/620)
+    try { book!.render(0,reveal) } catch { fallback(); return }
+    if (reveal < 1) frame = requestAnimationFrame(rise)
+    else reader.classList.add('has-model')
+  }
+  frame = requestAnimationFrame(rise)
 }
 
 async function configure() {
@@ -75,32 +104,30 @@ async function configure() {
   const enabled = !lowPower && !failed && !reduce.matches
   motion.hidden = !enabled
   motion.setAttribute('aria-pressed',String(enabled && !disabled))
-  canvas.hidden = !enabled || disabled
-  if (canvas.hidden) {
-    reader.classList.remove('rendered')
-    return
-  }
+  if (failed) return
+  if (!animateBook() && !page && !book) return
   if (book) return repaint()
   if (loading) return
   loading = true
   try {
     const [{ createBook }] = await Promise.all([
-      import('./book3d'), cover.querySelector('img')!.decode(), document.fonts.ready,
+      import('./book3d'), cover.querySelector('img')!.decode().catch(() => {}), document.fonts.ready,
     ])
-    if (canvas.hidden) return
+    if (failed) return
     book = createBook(canvas,cover,sheets,chapters)
-    repaint()
+    showPage()
   } catch { fallback() }
   finally { loading = false }
 }
 
 function turn(to: number, focus = false, historyMode: 'push' | 'replace' | 'none' = 'replace') {
   if (to < 0 || to > chapters.length) return
+  const outgoing = reveal
   stop()
   const request = token
   const from = page
   const target = to === 0 ? reader.querySelector<HTMLElement>('.lead .text-link')! : chapters[to-1]
-  function finish() {
+  function finish(initial = 0) {
     stop()
     activate(to)
     if (historyMode !== 'none') {
@@ -109,10 +136,12 @@ function turn(to: number, focus = false, historyMode: 'push' | 'replace' | 'none
       else history.replaceState(null,'',url)
     }
     window.scrollTo(0,0)
-    repaint()
+    if (!book) configure()
+    else if (from !== to) showPage(initial)
+    else repaint()
     if (focus) target.focus({preventScroll:true})
   }
-  if (from === to || !book || disabled || reduce.matches || scrollY > reader.offsetHeight * .6) return finish()
+  if (from === to || !book || !animateBook() || scrollY > reader.offsetHeight * .6) return finish()
   busy = true
   const direction = to > from ? 1 : -1
   const opening = !from || !to
@@ -127,16 +156,19 @@ function turn(to: number, focus = false, historyMode: 'push' | 'replace' | 'none
       book!.resize()
       book!.prepare(from,to)
       reader.classList.add('flipping')
-      const duration = opening ? 920 : 785
+      const duration = opening ? 980 : 850
+      const overlap = .21
       let start: number | undefined
       function animate(time: number) {
         if (request !== token) return
         start ??= time
         const t = Math.min((time-start)/duration,1)
-        if (t >= 1) return finish()
+        if (t >= 1) return finish(duration*overlap/620)
         const progress = .5 - .5*Math.cos(t*Math.PI)
+        const folding = t < .5
+        const height = folding ? outgoing*(1-t/.32) : (t-1+overlap)*duration/620
         try {
-          book!.render(direction > 0 ? progress : 1-progress)
+          book!.render(direction > 0 ? progress : 1-progress,height,folding ? from : to)
           frame = requestAnimationFrame(animate)
         } catch { fallback(); finish() }
       }
@@ -215,6 +247,10 @@ reader.addEventListener('touchmove', e => {
   const dx = touch.x - e.touches[0].clientX
   const dy = touch.y - e.touches[0].clientY
   const horizontal = Math.abs(dx) > Math.abs(dy)
+  if (horizontal && (e.target as Element).closest('.stage')) {
+    touch = undefined
+    return
+  }
   const delta = horizontal ? dx : dy
   if (Math.abs(delta)<6 && !touch.claimed) return
   if (!touch.claimed && (!e.cancelable || !canStep(Math.sign(delta),horizontal))) {

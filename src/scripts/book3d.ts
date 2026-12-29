@@ -3,7 +3,8 @@ import {
   Group, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene, Shape,
   ShapeGeometry, SRGBColorSpace, WebGLRenderer, type Texture,
 } from 'three'
-import { binding, contactShadow, endpaper, pageEdges, painting, printPage } from './print'
+import { binding, contactShadow, endpaper, pageEdges, printPage } from './print'
+import { createPopups } from './popups'
 
 const PI = Math.PI
 const cols = 56, rows = 12
@@ -55,11 +56,10 @@ export function createBook(canvas: HTMLCanvasElement, cover: HTMLElement, sheets
   const book = new Group()
   scene.add(book)
   const textures = new Set<Texture>()
-  const texture = (source: HTMLCanvasElement, flip = false) => {
+  const texture = (source: HTMLCanvasElement) => {
     const tex = new CanvasTexture(source)
     tex.colorSpace = SRGBColorSpace
     tex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(),4)
-    if (flip) { tex.repeat.x = -1; tex.offset.x = 1 }
     textures.add(tex)
     return tex
   }
@@ -134,18 +134,25 @@ export function createBook(canvas: HTMLCanvasElement, cover: HTMLElement, sheets
     transparent:true,depthWrite:false,color:new Color(0x271809),
   }))
   book.add(shade)
-  const art = new Map<number, Texture>()
+  let animated = true
+  let refresh = 0
+  const popups = createPopups(renderer, chapters, () => {
+    if (a !== b || refresh) return
+    refresh = requestAnimationFrame(() => {
+      refresh = 0
+      if (a === b) render(0)
+    })
+  })
   const print = new Map<number, Texture>()
   let mobile = false
   let a = 0, b = 0
   let cw = 0, ch = 0, cx = 0, cy = 0
   let pw = 0, ph = 0, px = 0, py = 0
   function invalidate() {
-    for (const tex of [...art.values(), ...print.values()]) {
+    for (const tex of print.values()) {
       tex.dispose()
       textures.delete(tex)
     }
-    art.clear()
     print.clear()
   }
   function resize() {
@@ -167,14 +174,8 @@ export function createBook(canvas: HTMLCanvasElement, cover: HTMLElement, sheets
     camera.position.z = Math.max(r.width,r.height)*1.9
     camera.fov = 360/PI * Math.atan(r.height/(2*camera.position.z))
     camera.updateProjectionMatrix()
+    popups.resize()
     invalidate()
-  }
-  function illustration(i: number) {
-    if (!art.has(i)) {
-      const canvas = painting(chapters[i-1],pw,ph)
-      art.set(i,texture(canvas,true))
-    }
-    return art.get(i)!
   }
   function printed(i: number) {
     if (!print.has(i)) print.set(i,texture(printPage(chapters[i-1],mobile)))
@@ -186,29 +187,12 @@ export function createBook(canvas: HTMLCanvasElement, cover: HTMLElement, sheets
     a = Math.min(from,to)
     b = Math.max(from,to)
     invalidate()
-    if (b > 0 && !mobile) {
-      left.material.map = illustration(a || b)
-      if (a === 0 && a !== b) {
-        // BoxGeometry already mirrors its back UVs.
-        const insideMap = illustration(b).clone()
-        insideMap.repeat.x = 1
-        insideMap.offset.x = 0
-        textures.add(insideMap)
-        print.set(-1,insideMap)
-        inside.map = insideMap
-      }
-    } else inside.map = blank
-    if (a === b && mobile && b) {
-      const header = texture(printPage(chapters[b-1],true,true))
-      print.set(b,header)
-      right.material.map = header
-    } else right.material.map = a === b ? blank : printed(b)
+    right.material.map = a === b ? blank : printed(b)
     if (a > 0 && a !== b) {
       leaf.material.map = printed(a)
-      reverse.material.map = mobile ? blank : illustration(b)
     }
   }
-  function render(p: number) {
+  function render(p: number, reveal = 1, modelPage = a) {
     const opening = a === 0
     const turning = a !== b
     const open = opening ? (turning ? p : 0) : 1
@@ -245,13 +229,18 @@ export function createBook(canvas: HTMLCanvasElement, cover: HTMLElement, sheets
       shade.position.set((p<.5?1:-1)*width*.5,0,.006)
       shade.material.opacity = amount*.125
     }
-    renderer.render(scene,camera)
+    if (animated) renderer.render(scene,camera)
+    else renderer.clear()
+    popups.draw(modelPage,reveal,animated)
   }
-  function rest(index: number) {
+  function rest(index: number, motion: boolean, reveal: number) {
+    animated = motion
     prepare(index,index)
-    render(0)
+    render(0,reveal)
   }
   function dispose() {
+    cancelAnimationFrame(refresh)
+    popups.dispose()
     scene.traverse(obj => {
       if (obj instanceof Mesh) {
         obj.geometry.dispose()
