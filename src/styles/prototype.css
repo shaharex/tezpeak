@@ -1,0 +1,207 @@
+:root { --bar: 0px; --ink: #202d35; --seal:#b82720; background: #e8ddcc }
+body { color: var(--ink); background: transparent }
+body:has(dialog[open]) { overflow: hidden }
+.trade-book { display:grid; place-items:center; min-height:100svh; padding:24px 15px }
+.spread {
+  width:min(650px,100%);
+  padding:clamp(22px,6vw,60px);
+  background:#fff9ea;
+  box-shadow:0 4px 0 #e3d5bd,0 9px 0 var(--seal),0 16px 35px #4a322338;
+}
+.spread canvas, .tag .dismiss { display:none }
+.impression h1 { font-size:52px; margin-bottom:12px; letter-spacing:-.055em; font-weight:730 }
+.impression p { max-width:45ch; letter-spacing:-.017em }
+.sourcing {
+  display:inline-flex;
+  background:var(--seal);
+  color:white;
+  margin:24px 0;
+  padding:13px 20px;
+  font-weight:600;
+  line-height:1.12;
+  gap:16px;
+  align-items:center;
+  justify-content:center;
+  border-radius:3px;
+}
+.sourcing:hover, .sourcing:focus-visible { background:var(--ink) }
+.sourcing svg { width:1.15em; height:1.15em }
+.tag { padding-block:18px; border-top:1px solid #382a232d }
+.tag h2 { font-size:20px; letter-spacing:-.032em; line-height:1.16 }
+.tag p { font-size:16px; line-height:1.49; margin-top:10px; letter-spacing:-.014em }
+.bound { min-height:0; display:block; padding:0; height:calc(100dvh + min(102svh, 940px)) }
+.bound .spread {
+  position:sticky;
+  top:0;
+  overflow:clip;
+  width:100%;
+  height:100dvh;
+  padding:0;
+  box-shadow:none;
+  isolation:isolate;
+  background:transparent;
+}
+.bound canvas { display:block; width:100%; height:100%; cursor:grab; touch-action:pan-y pinch-zoom }
+.bound canvas[data-hit] { cursor:pointer }
+.bound canvas:active { cursor:grabbing }
+.bound .impression, .bound .sourcing {
+  position:absolute;
+  top:0;
+  left:0;
+  transform-origin:0 0;
+  backface-visibility:visible;
+}
+.bound .impression {
+  width:500px;
+  pointer-events:none;
+  mix-blend-mode:multiply;
+  color:#202d35;
+}
+.bound .impression h1 { font-size:58px; margin:0 0 9px }
+.bound .impression p { font-size:23px; line-height:1.32; font-weight:450 }
+.bound .sourcing {
+  width:372px;
+  height:82px;
+  margin:0;
+  font-size:29px;
+  letter-spacing:-.027em;
+  mix-blend-mode:multiply;
+  border-radius:5px;
+  white-space:nowrap;
+}
+.marker {
+  display:grid;
+  place-items:center;
+  position:absolute;
+  transform:translate(-50%,-50%);
+  width:50px;
+  height:50px;
+  border-radius:50%;
+  color:var(--seal);
+}
+.marker span {
+  font:500 14px 'DM Mono',monospace;
+  display:grid;
+  place-items:center;
+  width:36px;
+  height:36px;
+  border:2px solid #fff9ea;
+  background:#fff9ea;
+  border-radius:50%;
+  box-shadow:0 3px 8px #351c0c46, inset 0 0 0 1px #bd433d91;
+}
+.marker:is(:focus-visible,[aria-expanded=true],[data-hit]) span { background:var(--seal); color:white }
+@media (hover:hover) {
+  .marker:hover span { background:var(--seal); color:white }
+}
+.bound .tag {
+  --paper-color:#fff9e9;
+  position:absolute;
+  z-index:3;
+  top:0;
+  left:0;
+  background:var(--paper-color);
+  padding:22px 24px;
+  width:min(330px,94%);
+  outline:none;
+  border:none;
+  border-radius:2px;
+  box-shadow:0 2px 0 #d7c5a5, 0 12px 36px #29150536, 0 3px 7px #2819061f;
+}
+.bound .tag::after {
+  content:'';
+  position:absolute;
+  left:var(--tip);
+  bottom:-8px;
+  width:16px;
+  height:16px;
+  transform:translateX(-50%) rotate(45deg);
+  background:var(--paper-color);
+}
+.bound .tag.below::after { bottom:auto; top:-8px }
+.bound .tag h2 { margin-right:24px; color:var(--seal); text-wrap:pretty }
+.bound .tag p { font-size:15px }
+.dismiss,.bound .tag .dismiss {
+  position:absolute;
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  top:5px;
+  right:5px;
+  z-index:2;
+}
+.dismiss:hover,.unfold:hover { color:var(--seal) }
+.unfold {
+  position:absolute;
+  bottom:max(env(safe-area-inset-bottom),1.4dvh);
+  left:50%;
+  transform:translateX(-50%);
+  min-height:44px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  font:14px 'DM Mono',monospace;
+  letter-spacing:-.024em;
+  white-space:nowrap;
+}
+.unfold[data-open] svg { transform:rotate(180deg) }
+.inquiry {
+  width:min(600px,95vw);
+  background:#fffaf2;
+  border:none;
+  color:var(--ink);
+  max-height:89dvh;
+  padding:0;
+  border-radius:5px;
+  overscroll-behavior:contain;
+}
+.inquiry .exit { position:sticky; top:0; z-index:3 }
+.exit .dismiss { background:#fffaf2; border-radius:50% }
+.inquiry::backdrop { background:#1c15119e }
+.inquiry .wrap { display:block; width:auto }
+.inquiry .contact { padding:32px clamp(22px,4.5vw,48px); background:transparent }
+.inquiry h2 { font-size:36px }
+.inquiry .description { font-size:16px; margin-top:12px }
+.inquiry .two-col > div + div { margin-top:20px }
+.inquiry #enquiry { gap:16px }
+@media (max-aspect-ratio: 19/20) {
+  .bound .impression { width:162px }
+  .bound .impression h1 { font-size:33px }
+  .bound .impression p { font-size:15px; line-height:1.33 }
+  .bound .sourcing { width:144px; font-size:17px; height:61px; padding:5px 13px; gap:4px; white-space:normal }
+  .marker span { width:31px; height:31px; font-size:12px }
+}
+@media (max-width:759px), (max-aspect-ratio: 19/20), (max-height:540px) {
+  .bound .tag {
+    top:auto !important;
+    left:0 !important;
+    bottom:0;
+    width:100%;
+    border-radius:16px 16px 0 0;
+    box-shadow:0 -10px 40px #36200a36;
+    padding:24px 24px max(30px,env(safe-area-inset-bottom));
+    max-height:49dvh;
+    overflow-y:auto;
+  }
+  .bound .tag::after { display:none }
+}
+@media (min-aspect-ratio: 19/20) and (max-height:540px) {
+  .bound .impression { width:420px }
+  .bound .impression h1 { font-size:48px; margin-bottom:4px }
+  .bound .impression p { font-size:24px; line-height:1.21 }
+  .bound .sourcing { font-size:31px }
+  .marker span { width:29px; height:29px; font-size:12px }
+  .unfold { bottom:0; font-size:12px; min-height:34px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .marker span, .sourcing { transition:color .18s, background .18s }
+  .anchors:not([hidden]) { animation:arrive .23s ease-out }
+  .bound .tag:not([hidden]) { animation:arrive .16s ease-out }
+  @keyframes arrive { from {opacity:0; translate:0 4px} }
+}
+@media (prefers-reduced-motion:reduce) {
+  .bound {height:100dvh}
+  .unfold {display:none}
+}

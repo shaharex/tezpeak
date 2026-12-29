@@ -18,14 +18,14 @@ const lowPower = device.connection?.saveData ||
   (device.deviceMemory ?? 8) <= 2 || (device.hardwareConcurrency || 8) <= 2 ||
   (!device.deviceMemory && !device.hardwareConcurrency && matchMedia('(pointer:coarse)').matches)
 const ids = ['top', ...chapters.map(chapter => chapter.id)]
-const labels = [previous.textContent!.trim(), ...chapters.map(c => c.querySelector('.imprint span')!.textContent!), document.querySelector('[href="#about"]')!.textContent!]
+const labels = [previous.textContent!.trim(), ...chapters.map(c => c.querySelector('h2')!.textContent!), document.querySelector('[href="#about"]')!.textContent!]
 const chapterIndex = () => ids.indexOf(location.hash.slice(1))
+type Turn = { to:number; focus:boolean; historyMode:'push' | 'replace' | 'none' }
 let page = Math.max(0,chapterIndex())
 let book: ReturnType<typeof createBook> | undefined
 let frame = 0
-let reveal = 1
-let busy = false
-let token = 0
+let busy: Turn | undefined
+let queued: Turn | undefined
 let disabled = false
 let failed = false
 let loading = false
@@ -52,138 +52,121 @@ function activate(index: number) {
 }
 
 function stop() {
-  token++
-  reveal = 1
   cancelAnimationFrame(frame)
-  busy = false
+  busy = queued = undefined
   reader.classList.remove('flipping')
 }
 function fallback() {
+  const target=queued ?? busy
   stop()
   book?.dispose()
   book = undefined
-  reader.classList.remove('rendered')
-  reader.classList.remove('has-model')
+  reader.classList.remove('rendered','has-model')
   reader.classList.add('no-model')
   canvas.hidden = true
   motion.hidden = true
   failed = true
+  if(target) finish(target)
 }
 const animateBook = () => !disabled && !reduce.matches && !lowPower
 function repaint() {
   if (!book || busy) return
   try {
-    const animate = animateBook()
     book.resize()
-    book.rest(page,animate,reveal)
-    reader.classList.toggle('rendered',animate)
-    reader.classList.toggle('has-model',page > 0 && reveal === 1)
+    book.rest(page)
+    reader.classList.toggle('has-model',page>0)
   } catch { fallback() }
 }
 
-// Continue the rise after the leaf lands, or start it here for a direct link.
-// Text and book controls remain accessible throughout.
-function showPage(initial = 0) {
-  if (!page || !animateBook()) return repaint()
-  reveal = Math.max(.001,initial)
-  repaint()
-  if (!book) return
-  let start: number | undefined
-  function rise(time: number) {
-    start ??= time
-    reveal = Math.min(1, initial+(time-start)/620)
-    try { book!.render(0,reveal) } catch { fallback(); return }
-    if (reveal < 1) frame = requestAnimationFrame(rise)
-    else reader.classList.add('has-model')
-  }
-  frame = requestAnimationFrame(rise)
-}
-
 async function configure() {
+  const target=queued ?? busy
   stop()
   const enabled = !lowPower && !failed && !reduce.matches
   motion.hidden = !enabled
   motion.setAttribute('aria-pressed',String(enabled && !disabled))
   if (failed) return
-  if (!animateBook() && !page && !book) return
-  if (book) return repaint()
-  if (loading) return
+  if(target) return finish(target)
+  if(book) return repaint()
+  if(loading) return
   loading = true
   try {
     const [{ createBook }] = await Promise.all([
       import('./book3d'), cover.querySelector('img')!.decode().catch(() => {}), document.fonts.ready,
     ])
     if (failed) return
+    reader.classList.add('rendered')
     book = createBook(canvas,cover,sheets,chapters)
-    showPage()
+    repaint()
+    // A direct hash may have scrolled to the padded static chapter while
+    // WebGL loaded. Align the interactive spread beneath the sticky header.
+    if(page && chapterIndex()===page && scrollY<reader.offsetHeight*.25) window.scrollTo(0,0)
   } catch { fallback() }
   finally { loading = false }
 }
 
-function turn(to: number, focus = false, historyMode: 'push' | 'replace' | 'none' = 'replace') {
-  if (to < 0 || to > chapters.length) return
-  const outgoing = reveal
+function finish({to,focus,historyMode}:Turn):void {
+  const pending=queued
   stop()
-  const request = token
-  const from = page
-  const target = to === 0 ? reader.querySelector<HTMLElement>('.lead .text-link')! : chapters[to-1]
-  function finish(initial = 0) {
-    stop()
-    activate(to)
-    if (historyMode !== 'none') {
-      const url = '#' + ids[to]
-      if (historyMode === 'push' && location.hash !== url) history.pushState(null,'',url)
-      else history.replaceState(null,'',url)
-    }
-    window.scrollTo(0,0)
-    if (!book) configure()
-    else if (from !== to) showPage(initial)
-    else repaint()
-    if (focus) target.focus({preventScroll:true})
+  activate(to)
+  if(historyMode!=='none' && !pending) {
+    const url='#'+ids[to]
+    if(historyMode==='push' && location.hash!==url) history.pushState(null,'',url)
+    else history.replaceState(null,'',url)
   }
-  if (from === to || !book || !animateBook() || scrollY > reader.offsetHeight * .6) return finish()
-  busy = true
-  const direction = to > from ? 1 : -1
-  const opening = !from || !to
-  const images = [from,to].filter(Boolean).flatMap(n => Array.from(chapters[n-1].querySelectorAll('img')))
-  const ready = images.map(async img => {
-    img.loading = 'eager'
-    try { await img.decode() } catch { /* Printed text still works without the art. */ }
-  })
-  Promise.race([Promise.all(ready),new Promise(resolve => setTimeout(resolve,350))]).then(() => {
-    if (request !== token) return
-    try {
-      book!.resize()
-      book!.prepare(from,to)
-      reader.classList.add('flipping')
-      const duration = opening ? 980 : 850
-      const overlap = .21
-      let start: number | undefined
-      function animate(time: number) {
-        if (request !== token) return
-        start ??= time
-        const t = Math.min((time-start)/duration,1)
-        if (t >= 1) return finish(duration*overlap/620)
-        const progress = .5 - .5*Math.cos(t*Math.PI)
-        const folding = t < .5
-        const height = folding ? outgoing*(1-t/.32) : (t-1+overlap)*duration/620
-        try {
-          book!.render(direction > 0 ? progress : 1-progress,height,folding ? from : to)
-          frame = requestAnimationFrame(animate)
-        } catch { fallback(); finish() }
-      }
-      frame = requestAnimationFrame(animate)
-    } catch { fallback(); finish() }
-  })
+  window.scrollTo(0,0)
+  repaint()
+  if(pending) return turn(pending.to,pending.focus,pending.historyMode)
+  if(focus) {
+    const target=to===0 ? reader.querySelector<HTMLElement>('.lead .text-link')! : chapters[to-1]
+    target.focus({preventScroll:true})
+  }
+}
+
+function turn(to:number,focus=false,historyMode:Turn['historyMode']='replace'):void {
+  if(to<0 || to>chapters.length) return
+  const request={to,focus,historyMode}
+  // Let the physical sheet land. Retain only the latest destination, without
+  // stacking animation loops or adding intermediate chapters to the history.
+  if(busy) {
+    queued=to===busy.to ? undefined : request
+    return
+  }
+  const from=page
+  book?.close()
+  if(from===to || !book || !animateBook() || scrollY>reader.offsetHeight*.6) return finish(request)
+  busy=request
+  const progress = (t:number) => {
+    const x=Math.max(0,Math.min(1,t))
+    return x*x*(3-2*x)
+  }
+  try {
+    book.resize()
+    book.prepare(from,to)
+    reader.classList.add('flipping')
+    let start:number | undefined
+    function animate(time:number) {
+      if(busy!==request) return
+      start ??= time
+      const t=(time-start)/1000
+      if(t>=1) return finish(request)
+      const sheet=progress((t-.12)/.56)
+      const reveal=t<.5 ? 1-progress(t/.24) : (t-.5)*2
+      try {
+        book!.render(to>from ? sheet : 1-sheet,reveal,t<.5 ? from : to)
+        frame=requestAnimationFrame(animate)
+      } catch { fallback() }
+    }
+    frame=requestAnimationFrame(animate)
+  } catch { fallback() }
 }
 
 function step(dir: number, focus = false) {
-  if (busy) return
-  if (dir === 1 && page === chapters.length) {
+  const target=queued?.to ?? busy?.to ?? page
+  if(dir===1 && target===chapters.length && !busy) {
     document.querySelector<HTMLAnchorElement>('footer [href="#about"]')!.click()
     return
   }
-  turn(page + dir,focus)
+  turn(target+dir,focus)
 }
 previous.addEventListener('click', () => step(-1))
 next.addEventListener('click', () => step(1))
@@ -193,6 +176,7 @@ document.addEventListener('click', event => {
   if (!link) return
   const index = ids.indexOf(link.hash.slice(1))
   if (index === -1) {
+    book?.close()
     if (busy) { stop(); repaint() }
     return
   }
@@ -214,6 +198,7 @@ function canStep(dir: number, horizontal = false) {
 }
 let lastWheel = 0, distance = 0, taken = false
 function onWheel(event: WheelEvent) {
+  if ((event.target as Element).closest('.tag')) return
   if (event.ctrlKey || event.metaKey || event.defaultPrevented || Math.abs(event.deltaX) > Math.abs(event.deltaY) || !event.deltaY) return
   const now = performance.now()
   if (now-lastWheel > 160) { distance = 0; taken = false }
@@ -239,6 +224,7 @@ reader.addEventListener('wheel',onWheel,{passive:false})
 
 let touch: {x: number; y: number; dir: number; claimed: boolean} | undefined
 reader.addEventListener('touchstart', e => {
+  if ((e.target as Element).closest('.tag')) { touch=undefined; return }
   const t = e.touches[0]
   touch = e.touches.length === 1 ? {x:t.clientX,y:t.clientY,dir:0,claimed:false} : undefined
 },{passive:true})
@@ -247,7 +233,7 @@ reader.addEventListener('touchmove', e => {
   const dx = touch.x - e.touches[0].clientX
   const dy = touch.y - e.touches[0].clientY
   const horizontal = Math.abs(dx) > Math.abs(dy)
-  if (horizontal && (e.target as Element).closest('.stage')) {
+  if (horizontal && book?.onModel(touch.x,touch.y)) {
     touch = undefined
     return
   }

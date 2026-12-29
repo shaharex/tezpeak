@@ -30,44 +30,32 @@ const num = (n: number) => String(n).padStart(2, '0')
 
   <div class="volume">
     <div class="sheets">
-      {services.map((name,index) => {
+      {services.map(name => {
         const chapter = t.services[name]
         return (
           <article class="chapter" id={name} tabindex="-1" aria-labelledby={name + '-title'}>
-            <div class="diorama" role="group" aria-label={chapter.name}>
-              <div class="stage">
-                {chapter.items.map((step,i) => (
-                  <button type="button" class="pin" aria-label={num(i+1) + ' · ' + step.object + ' · ' + step.title}
-                    aria-controls={name + '-step-' + i} aria-pressed={i === 0}
-                    data-tip={step.tip}>{num(i+1)}</button>
-                ))}
-              </div>
-              <p class="model-caption" aria-live="polite" aria-atomic="true" data-hint={t.book.explore}>{t.book.explore}</p>
-            </div>
             <div class="paper">
               <div class="imprint">
-                <img width="64" height="48" src={'/brand/' + name + '.webp'} alt=""/>
-                <span>{chapter.name}</span>
-                <small>{t.book.chapter} {num(index + 1)}</small>
-              </div>
-              <h2 id={name + '-title'}>{chapter.heading}</h2>
-              <p class="summary">{chapter.intro}</p>
-              <div class="roadmap">
-                {chapter.items.map((step,i) => (
-                  <details name={'roadmap-' + name} id={name + '-step-' + i} open={i === 0}>
-                    <summary>
-                      <span class="stop">{num(i+1)}</span>
-                      <span class="step-name">{step.title}</span>
-                      <i aria-hidden="true"></i>
-                    </summary>
-                    <p>{step.detail}</p>
-                  </details>
-                ))}
+                <h2 id={name + '-title'}>{chapter.name}</h2>
+                <p class="summary">{chapter.intro}</p>
               </div>
               <a class="button" href="#contact" data-service={name}>
                 <span>{chapter.action}</span><Icon name="up-right" size={18}/>
               </a>
             </div>
+            <div class="stage" role="group" aria-label={t.book.explore}>
+              {chapter.items.map((step,i) => (
+                <button type="button" class="pin" aria-label={num(i+1) + ' · ' + step.object + ' · ' + step.title}
+                  aria-controls={name + '-step-' + i} aria-expanded="false">{num(i+1)}</button>
+              ))}
+            </div>
+            {chapter.items.map((step,i) => (
+              <section class="tag" id={name + '-step-' + i} aria-labelledby={name + '-label-' + i} tabindex="-1">
+                <h3 id={name + '-label-' + i}>{step.title}</h3>
+                <p>{step.detail}</p>
+                <button type="button" class="dismiss" aria-label={t.book.close}><Icon name="close" size={18}/></button>
+              </section>
+            ))}
           </article>
         )
       })}

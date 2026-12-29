@@ -60,77 +60,49 @@ export function endpaper() {
   return ctx.canvas
 }
 
-export function printPage(article: HTMLElement, mobile: boolean) {
-  const paper = article.querySelector<HTMLElement>('.paper')!
-  const bounds = (mobile ? article : paper).getBoundingClientRect()
-  const {width, height} = bounds
-  const ratio = Math.min(2, 1200/width)
+// A left page shares the reverse of the same leaf, with u=0 at the spine.
+// Measure the untransformed HTML so the ink follows the curve during turns.
+export function printPage(el: HTMLElement, left: boolean, x:number, y:number, width:number, height:number) {
+  const bounds = el.getBoundingClientRect()
+  const ratio = Math.min(2,960/width,1280/height)
   const ctx = drawing(width*ratio,height*ratio)
   ctx.scale(ratio,ratio)
   ctx.fillStyle = '#fbf9f4'
   ctx.fillRect(0,0,width,height)
-  // Browser line boxes retain the chosen font's real wrapping in every language.
-  const box = (el: Element) => {
-    const r = el.getBoundingClientRect()
-    return { x:r.x - bounds.x, y:r.y - bounds.y, w:r.width, h:r.height }
+  if (left) {
+    ctx.translate(width,0)
+    ctx.scale(-1,1)
   }
-  const mark = paper.querySelector('img')!
-  const m = box(mark)
-  ctx.globalCompositeOperation = 'multiply'
-  if (mark.naturalWidth) ctx.drawImage(mark, m.x, m.y, m.w, m.h)
-  ctx.globalCompositeOperation = 'source-over'
-  const button = box(paper.querySelector('.button')!)
-  ctx.fillStyle = '#cc1923'
-  ctx.beginPath()
-  ctx.roundRect(button.x,button.y,button.w,button.h,5)
-  ctx.fill()
-  ctx.strokeStyle = '#fff'
-  ctx.lineWidth = 1.7
-  const ax = button.x+button.w-30, ay=button.y+button.h/2
-  ctx.beginPath()
-  ctx.moveTo(ax-5,ay+5); ctx.lineTo(ax+5,ay-5); ctx.lineTo(ax-4,ay-5)
-  ctx.moveTo(ax+5,ay-5); ctx.lineTo(ax+5,ay+4)
-  ctx.stroke()
-  const stops = Array.from(paper.querySelectorAll('.stop'))
-  const start = box(stops[0]), finish = box(stops[stops.length-1])
-  ctx.strokeStyle = '#beae9e'
-  ctx.lineWidth = 1
-  ctx.setLineDash([3,3])
-  ctx.beginPath()
-  ctx.moveTo(start.x+start.w/2,start.y+start.h/2)
-  ctx.lineTo(start.x+start.w/2,finish.y+finish.h/2)
-  ctx.stroke()
-  ctx.setLineDash([])
-  for (const stop of stops) {
-    const open = stop.closest('details')!.open
-    const r = box(stop)
-    ctx.fillStyle = open ? '#cc1923' : '#fbf9f4'
+  ctx.translate(x,y)
+  if(!left) {
+    const {width:w,height:h} = bounds
+    ctx.fillStyle = getComputedStyle(el).backgroundColor
     ctx.beginPath()
-    ctx.arc(r.x+r.w/2,r.y+r.h/2,r.w/2,0,Math.PI*2)
+    ctx.roundRect(0,0,w,h,5)
     ctx.fill()
-    if (!open) ctx.stroke()
-    const icon = box(stop.parentElement!.querySelector('i')!)
-    ctx.fillStyle = open ? '#cc1923' : '#16191d'
-    ctx.fillRect(icon.x,icon.y+6,14,2)
-    if (!open) ctx.fillRect(icon.x+6,icon.y,2,14)
+    ctx.strokeStyle = getComputedStyle(el).color
+    ctx.lineWidth = 1.7
+    const icon = el.querySelector('svg')!.getBoundingClientRect()
+    const ax = icon.x-bounds.x+icon.width/2, ay = h/2
+    ctx.beginPath()
+    ctx.moveTo(ax-5,ay+5); ctx.lineTo(ax+5,ay-5); ctx.lineTo(ax-4,ay-5)
+    ctx.moveTo(ax+5,ay-5); ctx.lineTo(ax+5,ay+4)
+    ctx.stroke()
   }
   const range = document.createRange()
-  for (const el of paper.querySelectorAll('span,small,h2,.summary,details[open] p')) {
-    if (!el.getClientRects().length || !el.firstChild) continue
-    const style = getComputedStyle(el)
+  for (const child of el.querySelectorAll('span,h2,p')) {
+    const style = getComputedStyle(child)
     ctx.fillStyle = style.color
     ctx.font = style.fontWeight+' '+style.fontSize+' '+style.fontFamily
     ctx.letterSpacing = style.letterSpacing === 'normal' ? '0px' : style.letterSpacing
     ctx.textBaseline = 'middle'
-    const node = el.firstChild
-    const text = node.textContent!
-    // Measure one word at a time so native wrapping, hyphenation and spacing agree.
-    for (const match of text.matchAll(/\S+/gu)) {
+    const node = child.firstChild!
+    for (const match of node.textContent!.matchAll(/\S+/gu)) {
       const i = match.index!
       range.setStart(node,i)
       range.setEnd(node,i+match[0].length)
       const r = range.getBoundingClientRect()
-      if (r.width) ctx.fillText(match[0],r.left-bounds.left,r.top-bounds.top+r.height/2)
+      ctx.fillText(match[0],r.left-bounds.left,r.top-bounds.top+r.height/2)
     }
   }
   return ctx.canvas

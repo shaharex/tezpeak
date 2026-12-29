@@ -27,6 +27,7 @@ export default {
     previous: 'Previous page',
     next: 'Next page',
     cover: 'Cover',
+    close: 'Close',
     chapter: 'Chapter',
     explore: 'Select an object to explore. Drag to rotate.',
   },

@@ -1,7 +1,8 @@
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
+import en from '../src/i18n/en'
 
-const sections = ['education', 'travel', 'media', 'trade']
+const sections = ['education', 'travel', 'media', 'trade'] as const
 
 async function complete(page: Page) {
   await page.locator('#direction').selectOption('education')
@@ -23,13 +24,26 @@ test('one book with four chapters, twelve steps and working enquiry shortcuts', 
     const chapter = page.locator('#' + section)
     await expect(chapter).toBeInViewport()
     await expect(page.locator('.chapter:visible')).toHaveCount(1)
-    await expect.poll(() => chapter.locator('img').evaluateAll(imgs => imgs.every(i => (i as HTMLImageElement).naturalWidth > 0))).toBe(true)
-    const stops = chapter.locator('summary')
-    await expect(stops).toHaveCount(3)
+    await expect(page.locator('.reader')).toHaveClass(/has-model|no-model/,{timeout:15000})
+    const copy = en.services[section]
+    await expect(chapter.locator('h2')).toHaveText(copy.name)
+    await expect(chapter.locator('.summary')).toHaveText(copy.intro)
+    await expect(chapter.locator('.button')).toHaveText(copy.action)
+    const pins = chapter.locator('.pin')
+    await expect(pins).toHaveCount(3)
+    const interactive = await pins.first().isVisible()
     for (const i of [1,2,0]) {
-      await stops.nth(i).click()
-      await expect(chapter.locator('details[open]')).toHaveCount(1)
-      await expect(chapter.locator('details p').nth(i)).toBeVisible()
+      const tag = chapter.locator('.tag').nth(i)
+      if(interactive) {
+        await expect(pins.nth(i)).toBeInViewport({ratio:1})
+        await pins.nth(i).click()
+        await expect(chapter.locator('.tag:visible')).toHaveCount(1)
+        await expect(tag).toBeInViewport({ratio:1})
+      }
+      await expect(tag).toBeVisible()
+      await expect(tag.locator('h3')).toHaveText(copy.items[i].title)
+      await expect(tag.locator('p')).toHaveText(copy.items[i].detail)
+      if(interactive) await tag.locator('.dismiss').click()
     }
     await chapter.locator('[data-service]').click()
     await expect(page.locator('#direction')).toHaveValue(section)
@@ -57,13 +71,13 @@ test('narrow layouts, menu and keyboard navigation', async ({page}) => {
 test('reduced motion and weak devices keep every section usable', async ({page}) => {
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.goto('/')
-  await expect(page.locator('.reader')).not.toHaveClass(/rendered/)
+  await expect(page.locator('#motion')).toBeHidden()
   await page.locator('.lead a[href="#education"]').click()
   await expect(page.locator('#education')).toBeInViewport()
   await page.emulateMedia({reducedMotion:'no-preference'})
   await page.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency',{value: 2}))
   await page.reload()
-  await expect(page.locator('.reader')).not.toHaveClass(/rendered/)
+  await expect(page.locator('#motion')).toBeHidden()
   await page.locator('.header-contact').click()
   await expect(page.locator('#direction')).toBeInViewport()
 })
@@ -110,7 +124,10 @@ test('WebGL renders the turn and the animation preference persists', async ({pag
   await expect(reader).toHaveAttribute('data-page','2')
   await expect(reader).toHaveClass(/rendered/)
   await page.locator('#motion').click()
-  await expect(reader).not.toHaveClass(/rendered/)
+  await expect(reader).toHaveClass(/rendered/)
+  await page.locator('nav [href="#trade"]').click()
+  await expect(reader).toHaveAttribute('data-page','4')
+  await expect(reader).not.toHaveClass(/flipping/)
   await page.reload()
   await expect(page.locator('#motion')).toHaveAttribute('aria-pressed','false')
 })
@@ -123,41 +140,64 @@ test('missing 3D bundle still allows chapter selection and enquiries', async ({p
   await page.locator('#education [data-service]').click()
   await expect(page.locator('#direction')).toHaveValue('education')
 })
-test('clicking each 3D object opens its step and updates the caption', async ({page,browserName}) => {
+test('the three objects and their pins open the same tags in every chapter', async ({page,browserName}) => {
   test.skip(browserName !== 'chromium', 'Geometry picking is tested in desktop Chrome')
   await page.goto('/#education')
-  await expect(page.locator('.reader')).toHaveClass(/has-model/,{timeout:12000})
-  // Points on the geometry, away from the numbered HTML buttons.
+  await expect(page.locator('.reader')).toHaveClass(/has-model/,{timeout:15000})
+  // Coordinates on the geometry behind the markers at the desktop test viewport.
   const hits = [
-    [[.49,.52],[.277,.73],[.667,.736]],
-    [[.38,.45],[.445,.65],[.56,.7]],
-    [[.261,.663],[.437,.47],[.707,.69]],
-    [[.285,.691],[.515,.49],[.612,.749]],
+    [[662,228],[550,320],[765,336]],
+    [[600,193],[645,293],[720,322]],
+    [[552,302],[675,195],[761,318]],
+    [[555,324],[635,201],[709,340]],
   ]
   for (const [i,section] of sections.entries()) {
     if (i) await page.locator('.book-nav .next').click()
     const chapter = page.locator('#'+section)
     const stage = chapter.locator('.stage')
     await expect(stage).toBeVisible()
-    const rect = (await stage.boundingBox())!
+    await expect(chapter.locator('.tag:visible')).toHaveCount(0)
     for (const j of [1,2,0]) {
       const [x,y] = hits[i][j]
       const pin = stage.locator('.pin').nth(j)
-      const position = {x:x*rect.width,y:y*rect.height}
       await expect(stage.evaluate((el,point) => {
         const box = el.getBoundingClientRect()
         return document.elementFromPoint(box.left+point.x,box.top+point.y) === el
-      },position)).resolves.toBe(true)
-      await stage.click({position})
-      await expect(chapter.locator('details p').nth(j)).toBeVisible()
-      await expect(pin).toHaveAttribute('aria-pressed','true')
-      await expect(chapter.locator('.model-caption')).toHaveText((await pin.getAttribute('data-tip'))!)
+      },{x,y})).resolves.toBe(true)
+      await stage.click({position:{x,y}})
+      await expect(chapter.locator('.tag').nth(j)).toBeVisible()
+      await expect(pin).toHaveAttribute('aria-expanded','true')
+      await page.keyboard.press('Escape')
+      await expect(pin).toBeFocused()
     }
-    await chapter.locator('summary').nth(1).click()
-    await expect(stage.locator('.pin').nth(1)).toHaveAttribute('aria-pressed','true')
     await stage.locator('.pin').nth(2).press('Enter')
-    await expect(chapter.locator('details p').nth(2)).toBeVisible()
+    await expect(chapter.locator('.tag').nth(2)).toBeVisible()
   }
+})
+
+test('rapid navigation settles on the latest chapter and closes its previous tag', async ({page,browserName}) => {
+  test.skip(browserName !== 'chromium','Exercise a running GPU page turn')
+  await page.addInitScript(()=>Object.defineProperty(navigator,'hardwareConcurrency',{value:8}))
+  await page.goto('/#education')
+  const reader=page.locator('.reader')
+  await expect(reader).toHaveClass(/has-model/,{timeout:15000})
+  await page.locator('#education .pin').first().click()
+  await page.locator('.book-nav .next').click()
+  await expect(reader).toHaveClass(/flipping/)
+  await expect(page.locator('.tag:visible')).toHaveCount(0)
+  await page.locator('.book-nav').evaluate(nav=>{
+    const next=nav.querySelector('button.next') as HTMLButtonElement
+    const previous=nav.querySelector('button.previous') as HTMLButtonElement
+    next.click()
+    next.click()
+    previous.click()
+  })
+  await expect(page.locator('#media .stage')).toBeVisible({timeout:9000})
+  await expect(page).toHaveURL(/#media$/)
+  await page.locator('.previous').click()
+  await page.locator('header nav [href="#education"]').click()
+  await expect(page.locator('#education .stage')).toBeVisible({timeout:9000})
+  await expect(page.locator('.tag:visible')).toHaveCount(0)
 })
 test('the mobile scene works without landscape images or automatic motion', async ({page, browserName}) => {
   test.skip(browserName !== 'webkit','Mobile WebKit has a touch screen')
@@ -169,10 +209,11 @@ test('the mobile scene works without landscape images or automatic motion', asyn
     if (id !== 'travel') await page.locator('.book-nav .next').tap()
     const chapter = page.locator('#'+id)
     await expect(chapter.locator('.stage')).toBeInViewport({ratio:1})
+    await expect(chapter.locator('.tag:visible')).toHaveCount(0)
     for (const i of [2,1,0]) {
       await chapter.locator('.pin').nth(i).tap()
-      await expect(chapter.locator('details p').nth(i)).toBeVisible()
-      await expect(chapter.locator('.pin[aria-pressed=true]')).toHaveCount(1)
+      await expect(chapter.locator('.tag').nth(i)).toBeInViewport({ratio:1})
+      await expect(chapter.locator('.pin[aria-expanded=true]')).toHaveCount(1)
     }
   }
 })
@@ -191,9 +232,9 @@ test('rotating the model moves the anchors without changing chapters or selectin
   await page.mouse.up()
   await expect(pin).not.toHaveAttribute('style',before!)
   await expect(page.locator('#education')).toBeVisible()
-  await expect(page.locator('#education details').first()).toHaveAttribute('open','')
+  await expect(page.locator('#education .tag:visible')).toHaveCount(0)
   await pin.click()
-  await expect(page.locator('#education details p').nth(1)).toBeVisible()
+  await expect(page.locator('#education .tag p').nth(1)).toBeVisible()
 })
 test('preview validates contact and consent locally and preserves channel values', async ({page}) => {
   const posts: string[] = []
