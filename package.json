@@ -6,10 +6,12 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "start": "node dist/server/entry.mjs",
     "check": "astro check",
     "test": "playwright test"
   },
   "dependencies": {
+    "@astrojs/node": "^10.1.4",
     "@fontsource-variable/inter": "^5.2.8",
     "@fontsource/dm-mono": "^5.2.8",
     "astro": "^6.4.8",

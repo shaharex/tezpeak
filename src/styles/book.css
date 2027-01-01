@@ -17,7 +17,7 @@
     url('/art/mist.webp') bottom right / auto 61% no-repeat;
   opacity: .85;
 }
-.reader:not([data-page="0"])::before { opacity: .44 }
+.reader:is(:not([data-page="0"]),.flipping)::before { opacity: .44 }
 .opener {
   position: relative;
   display: grid;
@@ -54,22 +54,13 @@
   aspect-ratio: .701;
   position: relative;
 }
-.cover picture {
+.cover img {
   position: absolute;
-  inset: 0;
-  transform: perspective(1400px) rotateX(12deg) rotateY(-13deg) rotateZ(7deg);
-  transform-origin: center;
-  border-radius: 5px;
-  background: var(--red);
-  box-shadow: -3px 5px #9e1117, -5px 8px #6d1016, -8px 13px #a31a22, -12px 27px 36px #24140450;
-  overflow: hidden;
-}
-.cover img { width: 90%; margin-left: 10%; height: 100%; object-fit: fill }
-.cover picture::after {
-  position: absolute;
-  content: '';
-  inset: 0;
-  background: linear-gradient(90deg,#811117,var(--red) 4%,#901117 8%,var(--red) 9% 10%,transparent 10%);
+  width: 150%;
+  height: 140%;
+  left: -25%;
+  top: -20%;
+  pointer-events: none;
 }
 .book-canvas {
   position: absolute;
@@ -79,6 +70,15 @@
   pointer-events: none;
   z-index: 1;
 }
+.lead .text-link {
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  min-height: 52px;
+  padding: 12px 18px;
+  font-weight: 500;
+}
+.lead .text-link:hover { border-color: var(--red) }
+.lead .text-link:focus:not(:focus-visible) { outline: none }
 .volume {
   position: relative;
   display: grid;
@@ -89,29 +89,18 @@
   padding: 24px 0 12px;
   gap: 18px;
 }
-.sheets {
-  width: min(calc(100% - 34px), 620px);
-  position: relative;
-  display: grid;
-  background: var(--sheet);
-  box-shadow: 0 2px #c9bead, 0 5px white, 0 8px #d5cab7, 0 12px var(--red), 0 20px 38px #16191d30;
-  border-radius: 2px 6px 6px 2px;
-  outline: 4px solid var(--red);
-}
+.sheets { width: min(calc(100% - 36px), 680px); display: grid; position: relative }
 .chapter {
   position: relative;
-  color: var(--carbon);
   scroll-margin-top: 18px;
   min-width: 0;
-  padding: clamp(20px, 6vw, 48px);
+  padding: clamp(20px, 5vw, 48px);
 }
-.chapter h2 { font-size: 34px; margin-bottom: 10px }
-.summary { color: var(--slate); font-size: 16px; line-height: 1.48; letter-spacing: -.013em }
-.paper .button { margin: 20px 0; border-radius: 5px }
-.tag { padding-block: 16px; border-top: 1px solid var(--rule) }
-.tag h3 { font-size: 19px; font-weight: 640; line-height: 1.2; letter-spacing: -.032em; margin: 0; color: var(--red) }
-.tag p { font-size: 15px; line-height: 1.48; color: var(--slate); margin-top: 9px; letter-spacing: -.01em }
-.dismiss, .stage { display: none }
+.chapter h2 { font-size: clamp(36px, 5vw, 84px); display: flex; align-items: center; gap: .22em }
+.chapter-logo { width: clamp(56px,5vw,72px); height: auto; flex: none }
+.summary { margin-top: 24px; color: var(--slate); font-size: clamp(17px,1.4vw,24px); line-height: 1.54; letter-spacing: -.02em; max-width: 39ch }
+.paper .button { margin: 30px 0 16px; font-size: clamp(16px,1.14vw,19px) }
+.stage { display: none }
 
 .reader.ready { display: grid; grid-template-columns: minmax(0,1fr) }
 .ready .opener, .ready .volume, .ready .chapter { grid-area: 1 / 1; visibility: hidden }
@@ -122,38 +111,34 @@
 .ready:not([data-page="0"]) .opener { height: var(--room); min-height: 0 }
 .reader:not(.ready) .chapter + .chapter { border-top: 4px solid var(--red) }
 .reader:not(.ready) .scroll-cue { position: relative; bottom: auto }
-.rendered .cover picture { opacity: 0 }
+.rendered .cover img { visibility: hidden }
 .rendered .volume {
-  padding: 0 0 clamp(4px, 1.6svh, 18px);
-  grid-template-rows: 1fr auto;
+  padding: 0 0 clamp(16px, 4svh, 52px);
+  grid-template-rows: minmax(0,1fr) auto;
   gap: 0;
   height: var(--room);
 }
-.rendered .sheets { width: 100%; background: none; box-shadow: none; outline: 0 }
-.rendered .chapter { padding: 0; outline: none }
-.rendered .imprint, .rendered .paper .button {
-  position: absolute;
-  top: 0;
-  left: 0;
-  transform-origin: 0 0;
-  z-index: 3;
-  margin: 0;
-}
-.rendered .imprint { pointer-events: none; width: var(--measure) }
-.rendered .chapter h2 { font-size: var(--title-size); margin-bottom: .22em }
-.rendered .summary { font-size: var(--body-size); font-weight: 450; line-height: 1.29 }
-.rendered .paper .button {
-  max-width: var(--measure);
-  padding: .8em 1.1em;
-  min-height: 46px;
-  line-height: 1.16;
-  font-size: var(--action-size);
-  gap: .65em;
-}
-.rendered .paper .button svg { flex: none }
-.rendered .stage {
+.rendered .sheets { width: min(100%, 1860px); min-height: 0; display:block }
+.rendered .chapter {
   position: absolute;
   inset: 0;
+  display: grid;
+  grid-template-columns: 54% minmax(0,1fr);
+  grid-template-rows: minmax(0,1fr);
+  grid-template-areas: "scene text";
+  padding: 0;
+  outline: none;
+}
+.rendered .paper {
+  z-index: 2;
+  grid-area: text;
+  align-self: center;
+  padding: 0 var(--pad) 0 2vw;
+}
+.rendered .paper .button { margin-bottom: 0 }
+.rendered .stage {
+  grid-area: scene;
+  position: relative;
   display: block;
   z-index: 2;
   touch-action: pan-y pinch-zoom;
@@ -186,133 +171,136 @@
 .pin:is([aria-expanded=true], :focus-visible, [data-hover]) { color: white }
 .pin:is([aria-expanded=true], :focus-visible, [data-hover])::before { background: var(--red); border-color: var(--red) }
 .pin:focus-visible { outline-offset: -3px }
-.rendered .tag {
-  position: absolute;
-  z-index: 4;
-  top: 0;
-  left: 0;
-  background: var(--sheet);
-  padding: 22px 24px;
-  width: min(330px,94%);
-  outline: none;
-  border: none;
-  border-radius: 2px;
-  box-shadow: 0 2px 0 #c9bead, 0 12px 36px #16191d30, 0 3px 7px #39251233;
-}
-.rendered .tag::after {
-  content: '';
-  position: absolute;
-  left: var(--tip);
-  bottom: -8px;
-  width: 16px;
-  height: 16px;
-  transform: translateX(-50%) rotate(45deg);
-  background: var(--sheet);
-}
-.rendered .tag[data-side=below]::after { bottom: auto; top: -8px }
-.rendered .tag:is([data-side=left],[data-side=right])::after {
-  left: 0;
-  top: var(--tip);
-  transform: translate(-50%,-50%) rotate(45deg);
-}
-.rendered .tag[data-side=left]::after { left: 100% }
-.rendered .tag h3 { margin-right: 24px }
-.rendered .dismiss {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  top: 5px;
-  right: 5px;
-}
-.dismiss:hover { color: var(--red) }
 .reader:not(.has-model) .stage, .flipping .stage { visibility: hidden; opacity: 0; pointer-events: none }
 .reader.flipping .paper, .reader.flipping .lead, .reader.flipping .scroll-cue { opacity: 0; pointer-events: none }
+.reader.flipping .chapter.arriving { visibility: visible }
+.reader.flipping .arriving .paper { opacity: 1 }
+.reader.flipping[data-page="0"] .volume { visibility: visible }
+.reader.flipping[data-page="0"] .book-nav { visibility: hidden }
 .book-nav {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  width: min(91vw, 550px);
+  width: min(92vw, 740px);
   position: relative;
   z-index: 3;
-  font-size: 14px;
+  font-size: 16px;
 }
-.book-nav button { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 530 }
+.book-nav button { display: flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 530 }
 .book-nav button:hover { color: var(--red) }
 .book-nav .previous { justify-self: start }
 .book-nav .next { justify-self: end }
-.page-count { display: flex; gap: 10px; align-items: center; font: 12px var(--mono); color: var(--slate) }
-.page-count b { font-weight: 400; color: var(--red) }
-.progress { height: 2px; width: clamp(42px, 13vw, 110px); background: #16191d35 }
-.progress::before { display: block; content:''; height: 100%; background: var(--red); width: var(--read, 25%) }
+.chapter-links {
+  display: flex;
+  align-items: center;
+  padding: 5px;
+  gap: 5px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.chapter-links a {
+  display: grid;
+  place-items: center;
+  padding: 4px 10px;
+  border-radius: 8px;
+  min-height: 44px;
+  position: relative;
+}
+.chapter-links img { display: block; width: 56px; height: auto }
+.chapter-links a:hover { box-shadow: inset 0 0 0 1px var(--rule) }
+.chapter-links [aria-current] { box-shadow: inset 0 0 0 1.5px var(--red); background: var(--sheet) }
 @media (min-width: 950px) {
   :root:has(.reader) { --bar: 90px }
   header .logo { gap: 10px; font-size: clamp(24px, 1.8vw, 29px) }
   header .logo img { width: 54px; height: 54px }
-  .rendered .volume { padding-bottom: 5px }
 }
 @media (min-width: 760px) {
   .reader::before { background: linear-gradient(var(--paper) 10%, transparent 34% 86%, var(--paper)),url('/art/mist.webp') bottom right / 100% 91% no-repeat }
   .opener { grid-template-columns: 54% 46%; gap: 0; padding-block: 60px 80px }
   .cover { width: min(30vw, 43svh, 460px); left: 1% }
   .scroll-cue { position: absolute; bottom: max(14px, 3.5svh); left: 0; font-size: 14px }
-  .book-nav { width: min(65vw, 540px); font-size: 16px }
-  .book-nav button { gap: 14px }
-  .page-count { gap: 14px; font-size: 14px }
+}
+@media (max-width: 759px), (max-aspect-ratio: 19/20) {
+  .reader:is(:not([data-page="0"]),.flipping)::before { opacity: .16 }
+  .rendered .chapter {
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: minmax(0,1fr) var(--caption,auto);
+    grid-template-areas: "scene" "text";
+  }
+  .rendered .paper { padding: 0 6vw clamp(20px,4.5svh,44px); text-align: center }
+  .chapter h2 { justify-content: center; font-size: clamp(34px,10vw,56px) }
+  .summary { margin: 12px auto 0; font-size: clamp(15px,4.25vw,20px); line-height: 1.42 }
+  .paper .button { min-height: 46px; padding: 12px 18px; margin-top: 19px; font-size: 15px }
+  .book-nav { width: min(92vw,460px) }
+  .book-nav button { width: 44px; justify-content: center }
+  .book-nav button span { display: none }
+  .chapter-links { gap: 3px; padding: 4px }
+  .chapter-links a { padding: 2px 4px }
+  .chapter-links img { width: clamp(36px,11.4vw,52px) }
+  .rendered .volume { padding-bottom: max(16px, env(safe-area-inset-bottom), 2.5svh) }
+}
+@media (max-height: 660px) and (max-width: 759px) {
+  .rendered .paper { padding-bottom: 14px }
+  .summary { font-size: 14px; margin-top: 7px }
+  .paper .button { margin-top: 12px; min-height: 43px }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 6/5) {
+  .rendered .chapter { grid-template-columns: 48% 52%; grid-template-rows:minmax(0,1fr); grid-template-areas: "scene text" }
+  .rendered .paper { padding: 0 4vw 0 0; text-align: left }
+  .chapter h2 { justify-content: start; font-size: clamp(24px,4.8vw,40px) }
+  .chapter-logo { width: 42px }
+  .summary { margin: 5px 0 0; font-size: 14px; line-height: 1.28 }
+  .paper .button { margin-top: 10px; font-size: 14px; padding: 9px 12px; min-height: 40px }
+  .rendered .volume { padding-bottom: 4px }
+  .chapter-links, .chapter-links a { padding-block: 1px }
+  .chapter-links img { width: 40px }
 }
 @media (max-width: 759px), (max-aspect-ratio: 19/20), (max-height: 540px) {
-  .rendered .tag {
-    top: auto !important;
-    left: 10px !important;
-    bottom: 3px;
-    width: calc(100% - 20px);
-    border-radius: 12px 12px 2px 2px;
-    padding: 20px 22px;
-    max-height: 48dvh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  .rendered .tag::after { display: none }
-  .rendered .paper .button { padding: .85em .55em; gap: .35em; overflow-wrap: normal }
-  .rendered .paper .button svg { width: .98em; height: .98em }
   .pin { width: 44px; height: 44px; font-size: 12px }
   .pin::before { inset: 6px }
 }
-@media (max-height: 540px) {
-  .rendered .tag { padding: 12px 18px }
-  .rendered .tag h3 { font-size: 16px }
-  .rendered .tag p { font-size: 14px; margin-top: 5px }
-}
 @media (min-width: 500px) and (max-height: 540px) {
-  .rendered .tag {
-    width: min(320px, 34%);
-    max-height: 96%;
-    padding: 14px;
-    border-radius: 5px;
-  }
-  .rendered .tag p { font-size: clamp(12px,1.8vw,14px); line-height: 1.36 }
-  .rendered .tag h3 { font-size: clamp(14px,2vw,16px) }
-  .rendered .dismiss { top: 0; right: 0 }
   .pin { width: 36px; height: 36px; font-size: 11px }
   .pin::before { inset: 5px }
 }
 @media (max-width: 759px) and (max-height: 935px) {
-  .opener { gap: 16px; padding-block: 21px 8px }
+  .opener { gap: 26px; padding-block: 19px 8px }
+  .opener .actions { column-gap: 10px }
+  .lead .text-link { padding: 10px 11px; min-height: 46px }
+  .scroll-cue { margin-top: 14px }
+  .scroll-cue, .scroll-cue span { font-size: 12px }
   .cover { width: min(54vw,22svh) }
 }
 @media (max-width: 359px) {
   .book-nav { font-size: 13px; width: 94vw }
-  .page-count, .book-nav button { gap: 6px }
-  .opener { gap: 10px; padding-block: 10px }
+}
+@media (max-width: 383px), (max-width: 759px) and (max-height: 740px) {
+  .opener { gap: 10px; padding-block: 10px 24px }
+  .lead .intro { font-size: 15px; line-height: 1.4 }
+  .lead .actions :is(.button,.text-link) { font-size: 12px; padding-inline: 9px }
   .opener .label, .scroll-cue { display: none }
+  .lead .text-link svg { display:none }
   .opener .intro, .opener .actions { margin-top: 12px }
   .opener .actions { gap: 4px }
 }
+@media (min-width: 560px) and (max-height: 540px) {
+  .opener { grid-template-columns: 58% 42%; padding-block: 10px 22px; gap: 0 }
+  .opener .label, .scroll-cue { display: none }
+  .opener h1 { font-size: clamp(32px,5vw,48px) }
+  .opener .intro { font-size: 14px; line-height: 1.4; margin-top: 12px }
+  .opener .actions { margin-top: 14px; gap: 8px }
+  .lead .actions :is(.button,.text-link) { padding: 10px; font-size: 12px; min-height: 44px; gap: 6px }
+  .cover { width: min(28vw,42svh) }
+}
 @media (prefers-reduced-motion: no-preference) {
-  .progress::before { transition: width .45s ease }
-  .lead, .scroll-cue { transition: opacity .24s }
-  .has-model:not(.flipping) .stage { transition: opacity .1s }
-  .rendered .tag:not([hidden]) { animation: open-tag .16s ease-out }
-  @keyframes open-tag { from { opacity: 0 } }
+  .reader:not(.still)::before { transition: opacity .36s }
+  .reader:not(.still) :is(.lead,.scroll-cue,.paper) { transition: opacity .2s }
+  .has-model:not(.flipping) .stage { transition: opacity .12s }
+  .arriving .chapter-logo { animation: brush .42s ease-out both }
+  @keyframes brush {
+    from { clip-path: polygon(0 0,0 0,0 15%,0 20%,0 37%,0 47%,0 60%,0 80%,0 92%,0 100%,0 100%) }
+    60% { clip-path: polygon(0 0,73% 0,57% 15%,85% 20%,69% 37%,78% 47%,54% 60%,68% 80%,42% 92%,55% 100%,0 100%) }
+    to { clip-path: polygon(0 0,100% 0,100% 15%,100% 20%,100% 37%,100% 47%,100% 60%,100% 80%,100% 92%,100% 100%,0 100%) }
+  }
 }

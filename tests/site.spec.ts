@@ -5,7 +5,7 @@ import en from '../src/i18n/en'
 const sections = ['education', 'travel', 'media', 'trade'] as const
 
 async function complete(page: Page) {
-  await page.locator('#direction').selectOption('education')
+  await page.locator('[name=direction][value=education]').check()
   await page.locator('#name').fill('Example student')
   await page.locator('#reply').fill('student@example.org')
   await page.locator('#message').fill('Which programmes should I look at?')
@@ -14,11 +14,17 @@ async function complete(page: Page) {
 
 test('one book with four chapters, twelve steps and working enquiry shortcuts', async ({page}) => {
   await page.goto('/')
-  await expect(page.locator('h1')).toContainText('Study in China')
+  await expect(page.locator('h1')).toHaveText(en.hero.heading + '.')
+  await expect(page.locator('.lead .intro')).toHaveText(en.hero.intro)
+  await expect(page.locator('nav [data-link][aria-current]')).toHaveCount(0)
   await expect(page.locator('.reader canvas')).toHaveCount(1)
-  await page.locator('.lead [data-service]').click()
-  await expect(page.locator('#direction')).toHaveValue('education')
+  const homeContact = page.locator('.lead a[href="#contact"]')
+  await homeContact.click()
+  await expect(page.locator('dialog[open]')).toBeVisible()
+  await expect(page.locator('[name=direction]:checked')).toHaveCount(0)
   await page.locator('#message').fill('Keep this note')
+  await page.keyboard.press('Escape')
+  await expect(homeContact).toBeFocused()
   for (const section of sections) {
     await page.locator('footer a[href="#' + section + '"]').click()
     const chapter = page.locator('#' + section)
@@ -33,22 +39,25 @@ test('one book with four chapters, twelve steps and working enquiry shortcuts', 
     await expect(pins).toHaveCount(3)
     const interactive = await pins.first().isVisible()
     for (const i of [1,2,0]) {
-      const tag = chapter.locator('.tag').nth(i)
+      const tag = chapter.locator('.admission-step').nth(i)
       if(interactive) {
         await expect(pins.nth(i)).toBeInViewport({ratio:1})
         await pins.nth(i).click()
-        await expect(chapter.locator('.tag:visible')).toHaveCount(1)
-        await expect(tag).toBeInViewport({ratio:1})
+        await expect(chapter.locator('.admission-step:visible')).toHaveCount(1)
+        await expect(tag).toBeInViewport({ratio:0.1})
       }
       await expect(tag).toBeVisible()
-      await expect(tag.locator('h3')).toHaveText(copy.items[i].title)
+      await expect(interactive ? chapter.locator('.admission-title:visible') : tag.locator('h3')).toHaveText(copy.items[i].title)
       await expect(tag.locator('p')).toHaveText(copy.items[i].detail)
-      if(interactive) await tag.locator('.dismiss').click()
+      if(interactive) await chapter.locator('.back-chapter').click()
     }
     await chapter.locator('[data-service]').click()
-    await expect(page.locator('#direction')).toHaveValue(section)
+    await expect(page.locator('[name=direction]:checked')).toHaveValue(section)
     await expect(page.locator('#message')).toHaveValue('Keep this note')
-    await expect(page.locator('.header-contact')).toBeInViewport()
+    await expect(page.locator('dialog[open]')).toBeVisible()
+    await page.locator('.close-sheet').click()
+    await expect(chapter.locator('[data-service]')).toBeFocused()
+    await expect(page.locator('.chapter-links [aria-current]')).toHaveAttribute('aria-label',copy.name)
   }
 })
 test('narrow layouts, menu and keyboard navigation', async ({page}) => {
@@ -101,9 +110,9 @@ test('page turns, controls, direct links and keyboard navigation', async ({page}
   const reader = page.locator('.reader')
   await expect(reader).toHaveAttribute('data-page','2')
   await page.keyboard.press('ArrowRight')
-  await expect(page.locator('#media')).toBeVisible()
+  await expect(page.locator('#media')).toHaveClass(/current/)
   await page.locator('.previous').click()
-  await expect(page.locator('#travel')).toBeVisible()
+  await expect(page.locator('#travel')).toHaveClass(/current/)
   await page.locator('.next').click()
   await expect(page.locator('#media')).toBeVisible()
   await page.locator('header .logo').click()
@@ -115,6 +124,7 @@ test('WebGL renders the turn and the animation preference persists', async ({pag
   await page.goto('/')
   const reader = page.locator('.reader')
   await expect(reader).toHaveClass(/rendered/,{timeout:12000})
+  await expect(page.locator('.cover img')).toBeHidden()
   await page.locator('.cover').click()
   await expect(reader).toHaveClass(/flipping/)
   await expect(reader).toHaveAttribute('data-page','1')
@@ -134,48 +144,112 @@ test('WebGL renders the turn and the animation preference persists', async ({pag
 test('missing 3D bundle still allows chapter selection and enquiries', async ({page}) => {
   await page.route('**/book3d*.js',route=>route.abort())
   await page.goto('/')
+  await expect(page.locator('.cover img')).toBeVisible()
+  await expect.poll(() => page.locator('.cover img').evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
   await page.locator('.cover').click()
   await expect(page.locator('#education')).toBeVisible()
   await expect(page.locator('.reader')).not.toHaveClass(/rendered/)
+  await expect(page.locator('#education .admission-step:visible')).toHaveCount(3)
+  await expect(page.locator('#education .back-chapter')).toBeHidden()
   await page.locator('#education [data-service]').click()
-  await expect(page.locator('#direction')).toHaveValue('education')
+  await expect(page.locator('[name=direction]:checked')).toHaveValue('education')
 })
-test('the three objects and their pins open the same tags in every chapter', async ({page,browserName}) => {
+test('campus details replace the introduction and preserve the chosen step across enquiries', async ({page}) => {
+  await page.goto('/#education')
+  const campus = page.locator('#education')
+  await expect(page.locator('.reader')).toHaveClass(/has-model|no-model/,{timeout:15000})
+  await expect(campus.locator('.sample-note')).toHaveCount(0)
+  const pins = campus.locator('.pin')
+  if(!await pins.first().isVisible()) {
+    await expect(campus.locator('.admission-step:visible')).toHaveCount(3)
+    return
+  }
+  const span = () => pins.evaluateAll(els =>
+    els[2].getBoundingClientRect().left - els[1].getBoundingClientRect().left)
+  const start = await span()
+  await pins.first().press('Enter')
+  await expect(campus.locator('.admission-title:visible')).toBeFocused()
+  await expect(campus.locator('.summary')).toBeHidden()
+  await expect(campus.locator('.tag')).toHaveCount(0)
+  await expect(campus.locator('.stage .pin')).toHaveCount(0)
+  await expect(campus.locator('.step-switch .pin:visible')).toHaveCount(3)
+  for (const index of [2,1]) {
+    await pins.nth(index).click()
+    await expect(campus.locator('.admission-title:visible')).toHaveText(en.services.education.items[index].title)
+    await expect(campus.locator('.admission-step:visible li')).toHaveText(en.services.education.items[index].points)
+  }
+  await campus.locator('.button').click()
+  await expect(page.locator('[name=direction]:checked')).toHaveValue('education')
+  await page.keyboard.press('Escape')
+  await expect(campus.locator('.button')).toBeFocused()
+  await expect(pins.nth(1)).toHaveAttribute('aria-expanded','true')
+  await page.keyboard.press('Escape')
+  await expect(pins.nth(1)).toBeFocused()
+  await expect(campus.locator('.summary')).toBeVisible()
+  await expect.poll(span).toBeCloseTo(start,0)
+})
+
+test('compact campus keeps pins, text and contact accessible without turning pages', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto('/#education')
+  const campus = page.locator('#education')
+  await expect(page.locator('.reader')).toHaveClass(/has-model|no-model/,{timeout:15000})
+  if(!await campus.locator('.pin').first().isVisible()) return
+  for(const [width,height] of [[320,568],[390,844],[844,390],[1024,768]]) {
+    await page.setViewportSize({width,height})
+    await campus.locator('.pin').first().click()
+    for(const pin of await campus.locator('.pin').all()) await expect(pin).toBeInViewport({ratio:1})
+    await expect(campus.locator('.admission-title:visible')).toBeInViewport()
+    await campus.locator('.admission-body').evaluate(el=>el.dispatchEvent(
+      new WheelEvent('wheel',{deltaY:130,bubbles:true,cancelable:true})
+    ))
+    await expect(page.locator('.reader')).not.toHaveClass(/flipping/)
+    await expect(page.locator('.reader')).toHaveAttribute('data-page','1')
+    await expect(campus.locator('.button')).toBeInViewport({ratio:1})
+    await campus.locator('.admissions').evaluate(el=>{el.scrollTop=el.scrollHeight})
+    await expect(campus.locator('.button')).toBeInViewport({ratio:1})
+    await page.keyboard.press('Escape')
+    await expect(campus.locator('.summary')).toBeVisible()
+  }
+})
+test('the three objects and their pins open the same details in every chapter', async ({page,browserName}) => {
   test.skip(browserName !== 'chromium', 'Geometry picking is tested in desktop Chrome')
   await page.goto('/#education')
+  await page.emulateMedia({reducedMotion:'reduce'})
   await expect(page.locator('.reader')).toHaveClass(/has-model/,{timeout:15000})
   // Coordinates on the geometry behind the markers at the desktop test viewport.
   const hits = [
-    [[662,228],[550,320],[765,336]],
-    [[600,193],[645,293],[720,322]],
-    [[552,302],[675,195],[761,318]],
-    [[555,324],[635,201],[709,340]],
+    [[372,195],[204,468],[477,447]],
+    [[267,447],[498,510],[414,468]],
+    [[204,405],[372,321],[477,405]],
+    [[204,384],[393,363],[393,426]],
   ]
   for (const [i,section] of sections.entries()) {
     if (i) await page.locator('.book-nav .next').click()
     const chapter = page.locator('#'+section)
     const stage = chapter.locator('.stage')
+    const details = chapter.locator('.admission-step')
     await expect(stage).toBeVisible()
-    await expect(chapter.locator('.tag:visible')).toHaveCount(0)
+    await expect(chapter.locator('.reading-admissions .admission-step:visible')).toHaveCount(0)
     for (const j of [1,2,0]) {
       const [x,y] = hits[i][j]
-      const pin = stage.locator('.pin').nth(j)
+      const pin = chapter.locator('.pin').nth(j)
       await expect(stage.evaluate((el,point) => {
         const box = el.getBoundingClientRect()
         return document.elementFromPoint(box.left+point.x,box.top+point.y) === el
       },{x,y})).resolves.toBe(true)
       await stage.click({position:{x,y}})
-      await expect(chapter.locator('.tag').nth(j)).toBeVisible()
+      await expect(details.nth(j)).toBeVisible()
       await expect(pin).toHaveAttribute('aria-expanded','true')
       await page.keyboard.press('Escape')
       await expect(pin).toBeFocused()
     }
     await stage.locator('.pin').nth(2).press('Enter')
-    await expect(chapter.locator('.tag').nth(2)).toBeVisible()
+    await expect(details.nth(2)).toBeVisible()
   }
 })
 
-test('rapid navigation settles on the latest chapter and closes its previous tag', async ({page,browserName}) => {
+test('rapid navigation settles on the latest chapter and closes its previous detail panel', async ({page,browserName}) => {
   test.skip(browserName !== 'chromium','Exercise a running GPU page turn')
   await page.addInitScript(()=>Object.defineProperty(navigator,'hardwareConcurrency',{value:8}))
   await page.goto('/#education')
@@ -184,7 +258,7 @@ test('rapid navigation settles on the latest chapter and closes its previous tag
   await page.locator('#education .pin').first().click()
   await page.locator('.book-nav .next').click()
   await expect(reader).toHaveClass(/flipping/)
-  await expect(page.locator('.tag:visible')).toHaveCount(0)
+  await expect(page.locator('.reading-admissions .admission-step:visible')).toHaveCount(0)
   await page.locator('.book-nav').evaluate(nav=>{
     const next=nav.querySelector('button.next') as HTMLButtonElement
     const previous=nav.querySelector('button.previous') as HTMLButtonElement
@@ -197,7 +271,7 @@ test('rapid navigation settles on the latest chapter and closes its previous tag
   await page.locator('.previous').click()
   await page.locator('header nav [href="#education"]').click()
   await expect(page.locator('#education .stage')).toBeVisible({timeout:9000})
-  await expect(page.locator('.tag:visible')).toHaveCount(0)
+  await expect(page.locator('.reading-admissions .admission-step:visible')).toHaveCount(0)
 })
 test('the mobile scene works without landscape images or automatic motion', async ({page, browserName}) => {
   test.skip(browserName !== 'webkit','Mobile WebKit has a touch screen')
@@ -209,10 +283,12 @@ test('the mobile scene works without landscape images or automatic motion', asyn
     if (id !== 'travel') await page.locator('.book-nav .next').tap()
     const chapter = page.locator('#'+id)
     await expect(chapter.locator('.stage')).toBeInViewport({ratio:1})
-    await expect(chapter.locator('.tag:visible')).toHaveCount(0)
+    await expect(chapter.locator('.reading-admissions .admission-step:visible')).toHaveCount(0)
     for (const i of [2,1,0]) {
       await chapter.locator('.pin').nth(i).tap()
-      await expect(chapter.locator('.tag').nth(i)).toBeInViewport({ratio:1})
+      await expect(chapter.locator('.admission-title').nth(i)).toBeInViewport()
+      await expect(chapter.locator('.step-switch .pin')).toHaveCount(3)
+      await expect(chapter.locator('.paper .button')).toBeInViewport({ratio:1})
       await expect(chapter.locator('.pin[aria-expanded=true]')).toHaveCount(1)
     }
   }
@@ -232,9 +308,9 @@ test('rotating the model moves the anchors without changing chapters or selectin
   await page.mouse.up()
   await expect(pin).not.toHaveAttribute('style',before!)
   await expect(page.locator('#education')).toBeVisible()
-  await expect(page.locator('#education .tag:visible')).toHaveCount(0)
+  await expect(page.locator('#education .admission-step:visible')).toHaveCount(0)
   await pin.click()
-  await expect(page.locator('#education .tag p').nth(1)).toBeVisible()
+  await expect(page.locator('#education .admission-step p').nth(1)).toBeVisible()
 })
 test('preview validates contact and consent locally and preserves channel values', async ({page}) => {
   const posts: string[] = []
@@ -242,7 +318,7 @@ test('preview validates contact and consent locally and preserves channel values
   await page.goto('/#contact')
   const button = page.locator('#enquiry button')
   await button.click()
-  await expect(page.locator('#direction')).toBeFocused()
+  await expect(page.locator('#direction input').first()).toBeFocused()
   await complete(page)
   await page.locator('#consent').uncheck()
   await page.locator('#reply').fill('bad-email')
@@ -250,11 +326,18 @@ test('preview validates contact and consent locally and preserves channel values
   await expect(page.locator('#reply')).toHaveAttribute('aria-invalid', 'true')
   await expect(page.locator('#consent')).toHaveAttribute('aria-invalid', 'true')
   await page.locator('[value=messenger]').check()
-  await page.locator('#reply').fill('WeChat sample')
+  await expect(page.locator('#reply')).toHaveAttribute('type','tel')
+  await page.locator('#reply').fill('+44 7700 900000')
+  await page.locator('[value=telegram]').check()
+  await expect(page.locator('label[for=reply]')).toHaveText('Telegram username')
+  await page.locator('#reply').fill('@example')
+  await page.locator('[value=wechat]').check()
+  await expect(page.locator('label[for=reply]')).toHaveText('WeChat ID')
+  await page.locator('#reply').fill('wechat_sample')
   await page.locator('[value=email]').check()
   await expect(page.locator('#reply')).toHaveValue('bad-email')
   await page.locator('[value=messenger]').check()
-  await expect(page.locator('#reply')).toHaveValue('WeChat sample')
+  await expect(page.locator('#reply')).toHaveValue('wechat_sample')
   await page.locator('#consent').check()
   await button.click()
   await expect(page.locator('#enquiry [role=status]')).toContainText('No details were sent')
@@ -262,17 +345,14 @@ test('preview validates contact and consent locally and preserves channel values
 })
 test('an unconfirmed response keeps the form and a retry reuses the ID', async ({page}) => {
   const ids: string[] = []
-  await page.route('https://example.org/submit', async route => {
-    const form = new URLSearchParams(route.request().postData()!)
-    const id = form.get('id')!
+  await page.route('**/api/enquiry', async route => {
+    if(route.request().method()==='GET') return route.fulfill({json:{live:true}})
+    const {id} = route.request().postDataJSON()
     ids.push(id)
-    await route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{ok:true, id:ids.length === 1 ? 'incorrect' : id}})
+    await route.fulfill({json:{ok:true, id:ids.length===1 ? 'incorrect' : id}})
   })
   await page.goto('/#contact')
-  await page.locator('#enquiry').evaluate((form: HTMLFormElement) => {
-    form.dataset.live = 'true'
-    form.action = 'https://example.org/submit'
-  })
+  await expect(page.locator('.preview')).toBeHidden()
   await complete(page)
   const button = page.locator('#enquiry button')
   await button.click()
@@ -290,6 +370,7 @@ test('the static page has one readable copy of every section without scripts', a
   const page = await browser.newPage({javaScriptEnabled:false})
   await page.goto('/')
   await expect(page.locator('.chapter')).toHaveCount(4)
+  await expect(page.locator('.admission-step:visible')).toHaveCount(12)
   await expect(page.locator('.reader')).not.toHaveClass(/rendered/)
   await page.locator('.header-contact').click()
   await expect(page.locator('#contact')).toBeInViewport()
@@ -301,4 +382,37 @@ test('no WCAG A/AA violations reported by axe', async ({page}) => {
   await expect(page.locator('#education')).toBeVisible()
   const { violations } = await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()
   expect(violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([])
+})
+test('contact overlay traps focus and returns to the same open step', async ({page})=>{
+  await page.goto('/#travel')
+  await expect(page.locator('.reader')).toHaveClass(/has-model|no-model/,{timeout:15000})
+  const pin=page.locator('#travel .pin').first()
+  const interactive=await pin.isVisible()
+  if(interactive) await pin.click()
+  const offset=await page.evaluate(()=>scrollY)
+  await page.locator('.header-contact').click()
+  await expect(page.locator('[name=direction]:checked')).toHaveValue('travel')
+  await expect(page.locator('.close-sheet')).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(page.locator('#enquiry button')).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.locator('.close-sheet')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.header-contact')).toBeFocused()
+  await expect(page).toHaveURL(/#travel$/)
+  expect(await page.evaluate(()=>scrollY)).toBe(offset)
+  if(interactive) await expect(pin).toHaveAttribute('aria-expanded','true')
+})
+
+test('preview API rejects untrusted, malformed and unverified submissions', async ({request,browserName})=>{
+  test.skip(browserName!=='chromium','The server rate limit is shared across browser projects')
+  const data={id:crypto.randomUUID(),direction:'travel',channel:'email',contact:'sample@example.org',
+    name:'Example',message:'Sample message',consent:'yes',website:''}
+  const url='/api/enquiry'
+  expect(await (await request.get(url)).json()).toEqual({live:false})
+  expect((await request.post(url,{data,headers:{Origin:'https://example.invalid'}})).status()).toBe(403)
+  expect((await request.post(url,{data:{...data,website:'spam'}})).status()).toBe(400)
+  expect((await request.post(url,{data:{...data,channel:'messenger'}})).status()).toBe(400)
+  for(let i=0;i<3;i++) expect((await request.post(url,{data})).status()).toBe(503)
+  expect((await request.post(url,{data})).status()).toBe(429)
 })

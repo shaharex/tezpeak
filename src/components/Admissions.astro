@@ -1,0 +1,127 @@
+---
+import type { Copy, Service } from '../i18n'
+import Icon from './Icon.astro'
+
+interface Props { copy: Copy; service: Service }
+const { copy, service } = Astro.props
+const t = copy.admissions
+const chapter = copy.services[service]
+const { published, examples } = t.content[service]
+const id = (key: string) => service + '-' + key
+const groups = (['partners', 'reviews', 'cases'] as const).filter(key =>
+  published[key].length || import.meta.env.DEV
+)
+const num = (i: number) => String(i).padStart(2, '0')
+---
+<section id={id('details')} class="admissions" aria-label={chapter.heading}>
+  <div class="admission-bar">
+    <button type="button" class="back-chapter"><Icon name="left" size={18}/>{t.back.replace('{service}', chapter.name)}</button>
+    <div class="step-switch" role="group" aria-label={chapter.heading}></div>
+  </div>
+  {chapter.items.map(item => (
+    <h3 class="admission-title" tabindex="-1">{item.title}</h3>
+  ))}
+  <div class="admission-deck">
+    {groups.length > 0 && (
+      <div role="tablist" aria-label={chapter.heading}>
+        {(['overview', ...groups] as const).map(key => (
+          <button type="button" role="tab" data-card={key} id={id('tab-'+key)} aria-controls={id('panel-'+key)}
+            aria-selected={key === 'overview'} tabindex={key === 'overview' ? 0 : -1}>
+            {t.tabs[key]}
+            <span class="lift"><Icon name="up-right" size={17}/></span>
+          </button>
+        ))}
+      </div>
+    )}
+    <div class="admission-body">
+      <div id={id('panel-overview')} class="admission-panel">
+        {chapter.items.map(item => (
+          <div class="admission-step">
+            <h3>{item.title}</h3>
+            <p>{item.detail}</p>
+            <ul>{item.points.map(point => <li>{point}</li>)}</ul>
+          </div>
+        ))}
+      </div>
+      {groups.map(key => {
+        const content = published[key].length ? published : examples
+        const count = content[key].length
+        return (
+          <div class="admission-panel" id={id('panel-'+key)}>
+            <h3>{t.tabs[key]}</h3>
+            {key === 'reviews' && count > 1 && (
+              <div class="story-controls">
+                <button type="button" aria-label={t.previous}><Icon name="left"/></button>
+                <span><span data-position>01</span> / {num(count)}</span>
+                <button type="button" aria-label={t.next}><Icon name="right"/></button>
+              </div>
+            )}
+            {key === 'partners' ? (
+              <ul class="institutions">
+                {content.partners.map(partner => (
+                  <li>
+                    {partner.logo ? <img src={partner.logo} alt={partner.name} width="80" height="60"/> :
+                      <strong>{partner.name}</strong>}
+                    <span>{partner.city}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : key === 'cases' ? (
+              <div class="story-strip">
+                {content.cases.map((item, i) => (
+                  <figure class="case-story">
+                    <a class="film-cover" href={item.video || item.instagram || '#'+id('case-'+i)}
+                      data-film={item.video} data-captions={item.captions} data-poster={item.poster}
+                      data-reel-preview={!item.video && item.instagram && item.poster ? '' : undefined}
+                      data-photo={!item.video && !item.instagram ? '' : undefined}
+                      aria-label={(item.video ? t.play : item.instagram ? t.previewReel : t.readStory) + ' · ' + item.name}
+                      target={item.video || item.instagram ? '_blank' : undefined} rel="noopener noreferrer">
+                      <span>{item.thumbnail || item.poster
+                        ? <img src={item.thumbnail || item.poster} loading="lazy" width="128" height="128" alt=""/>
+                        : item.name[0]}</span>
+                      {item.name}
+                    </a>
+                    <figcaption>
+                      <strong>{item.name}</strong>
+                      {(item.subject || item.location) && <p>{[item.subject, item.location].filter(Boolean).join(' · ')}</p>}
+                      <p class="case-summary" id={id('case-'+i)}>{item.story}</p>
+                      {item.instagram && <a href={item.instagram} target="_blank" rel="noopener noreferrer">{t.instagram} <Icon name="up-right" size={15}/></a>}
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            ) : (
+              <div aria-live="polite" aria-atomic="true">
+                  {content.reviews.map(review => (
+                    <figure class="student-story">
+                      <figcaption>
+                        {review.photo ? <img src={review.photo} alt="" width="48" height="48"/> :
+                          <span aria-hidden="true">{review.name[0]}</span>}
+                        <div>
+                          <strong>{review.name}</strong>
+                          <p>{review.subject} · {review.location} · {review.year}</p>
+                        </div>
+                      </figcaption>
+                      <blockquote>“{review.quote}”</blockquote>
+                    </figure>
+                  ))}
+              </div>
+            )}
+          </div>
+        )
+      })}
+    </div>
+  </div>
+</section>
+{groups.includes('cases') && (
+  <div class="case-player" hidden>
+    <button class="close-film" type="button" aria-label={t.closeStory}><Icon name="close"/></button>
+    <div class="photo-story" hidden></div>
+    <video controls playsinline preload="none"></video>
+    <a class="reel-preview" target="_blank" rel="noopener noreferrer" hidden>
+      <img alt="" width="360" height="640"/>
+      <span>{t.instagram}<Icon name="up-right" size={16}/></span>
+    </a>
+    <p role="status" hidden>{t.videoError} <a target="_blank" rel="noopener noreferrer">{t.openFile}</a></p>
+  </div>
+)}

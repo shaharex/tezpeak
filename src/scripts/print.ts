@@ -27,28 +27,69 @@ function wash(ctx: Brush, start: number, end: number, stops: [number,string][]) 
   ctx.fillRect(start, 0, end - start, ctx.canvas.height)
 }
 
-export function binding(image: HTMLImageElement) {
-  const ctx = drawing(840, 1200)
-  ctx.fillStyle = '#a3141d'
-  ctx.fillRect(0,0,840,1200)
-  if (image.naturalWidth) ctx.drawImage(image, 84,0,756,1200)
-  wash(ctx, 0, 86, [[0,'#7f0d17'],[.1,'#bf1624'],[.24,'#d12029'],[.66,'#b60f1c'],[.78,'#730d12'],[.83,'#da343a'],[1,'#b61018']])
-  for (let x = 0; x < 86; x += 3) {
-    ctx.fillStyle = '#ffffff16'
-    ctx.fillRect(x,0,1,1200)
+// Woven cloth and stamped type. The landscape is a separate relief mesh.
+export function binding() {
+  const ctx = drawing(1000, 1400)
+  wash(ctx,0,1000,[[0,'#760e17'],[.025,'#b22928'],[.077,'#991820'],[.092,'#660e13'],
+    [.101,'#c53a34'],[.12,'#b62022'],[.6,'#a7161d'],[.99,'#921019'],[1,'#610e16']])
+  for(let i=0;i<1400;i+=4) {
+    ctx.fillStyle='#f9b77a13'
+    ctx.fillRect(0,i,1000,1)
+    ctx.fillStyle='#36060c25'
+    ctx.fillRect(i,0,1,1400)
   }
-  for (let y = 0; y < 1200; y += 3) {
-    ctx.fillStyle = '#00000018'
-    ctx.fillRect(0,y,86,1)
+  const gold=ctx.createLinearGradient(170,160,845,1110)
+  for(const [i,c] of ['#d79949','#ffe4a1','#dea854','#ffde88','#cc8d43'].entries()) gold.addColorStop(i/4,c)
+  ctx.strokeStyle=gold
+  ctx.fillStyle=gold
+  ctx.lineWidth=4
+  ctx.strokeRect(130,36,834,1328)
+  ctx.lineWidth=1.7
+  ctx.strokeRect(142,48,810,1304)
+  for(const x of [130,964]) for(const y of [36,1364]) {
+    ctx.save()
+    ctx.translate(x,y)
+    ctx.scale(x===130 ? 1 : -1,y===36 ? 1 : -1)
+    ctx.lineWidth=5
+    ctx.strokeRect(0,0,62,62)
+    ctx.strokeRect(29,29,55,55)
+    ctx.fillRect(95,25,83,4)
+    ctx.fillRect(25,95,4,83)
+    ctx.restore()
   }
-  ctx.strokeStyle = '#fff3d49e'
-  ctx.lineWidth = 2
-  ctx.strokeRect(104,19,716,1162)
-  ctx.strokeStyle = '#2a140c45'
-  ctx.strokeRect(106,21,712,1158)
-  wash(ctx, 82, 117, [[0, '#480f1288'],[.22,'#410d0d24'],[1,'#35050500']])
-  wash(ctx, 0, 840, [[0,'#fff5ed14'],[.48,'#fff8eb00'],[.99,'#1209000b'],[1,'#20120063']])
-  grain(ctx, 18)
+  for(const y of [103,1255]) {
+    ctx.fillRect(7,y,78,6)
+    ctx.fillRect(7,y+16,78,3)
+  }
+  ctx.textAlign='center'
+  ctx.font='750 162px "Inter Variable", Arial, sans-serif'
+  ctx.letterSpacing='-8px'
+  ctx.shadowColor='#570911'
+  ctx.shadowOffsetY=5
+  ctx.shadowBlur=4
+  ctx.fillText('TezPeak',542,291,660)
+  ctx.shadowColor='transparent'
+  for(const y of [362,1252]) {
+    ctx.fillRect(417,y,93,3)
+    ctx.fillRect(584,y,93,3)
+    for(const x of [521,547,573]) {
+      ctx.save()
+      ctx.translate(x,y+1)
+      ctx.rotate(Math.PI/4)
+      const r=x===547 ? 10 : 4
+      ctx.fillRect(-r,-r,r*2,r*2)
+      ctx.restore()
+    }
+  }
+  // Occlusion at the joint between the inset and the fabric.
+  ctx.shadowColor='#42030ba8'
+  ctx.shadowOffsetX=15
+  ctx.shadowOffsetY=26
+  ctx.shadowBlur=29
+  ctx.beginPath()
+  ctx.arc(543,800,362,0,Math.PI*2)
+  ctx.fill()
+  grain(ctx,21)
   return ctx.canvas
 }
 
@@ -56,65 +97,27 @@ export function endpaper() {
   const ctx = drawing(512, 640)
   ctx.fillStyle = '#fbf9f4'
   ctx.fillRect(0,0,512,640)
+  ctx.strokeStyle='#c1a36b'
+  ctx.lineWidth=1.6
+  ctx.strokeRect(21,21,470,598)
+  ctx.strokeRect(26,26,460,588)
   grain(ctx, 6)
-  return ctx.canvas
-}
-
-// A left page shares the reverse of the same leaf, with u=0 at the spine.
-// Measure the untransformed HTML so the ink follows the curve during turns.
-export function printPage(el: HTMLElement, left: boolean, x:number, y:number, width:number, height:number) {
-  const bounds = el.getBoundingClientRect()
-  const ratio = Math.min(2,960/width,1280/height)
-  const ctx = drawing(width*ratio,height*ratio)
-  ctx.scale(ratio,ratio)
-  ctx.fillStyle = '#fbf9f4'
-  ctx.fillRect(0,0,width,height)
-  if (left) {
-    ctx.translate(width,0)
-    ctx.scale(-1,1)
-  }
-  ctx.translate(x,y)
-  if(!left) {
-    const {width:w,height:h} = bounds
-    ctx.fillStyle = getComputedStyle(el).backgroundColor
-    ctx.beginPath()
-    ctx.roundRect(0,0,w,h,5)
-    ctx.fill()
-    ctx.strokeStyle = getComputedStyle(el).color
-    ctx.lineWidth = 1.7
-    const icon = el.querySelector('svg')!.getBoundingClientRect()
-    const ax = icon.x-bounds.x+icon.width/2, ay = h/2
-    ctx.beginPath()
-    ctx.moveTo(ax-5,ay+5); ctx.lineTo(ax+5,ay-5); ctx.lineTo(ax-4,ay-5)
-    ctx.moveTo(ax+5,ay-5); ctx.lineTo(ax+5,ay+4)
-    ctx.stroke()
-  }
-  const range = document.createRange()
-  for (const child of el.querySelectorAll('span,h2,p')) {
-    const style = getComputedStyle(child)
-    ctx.fillStyle = style.color
-    ctx.font = style.fontWeight+' '+style.fontSize+' '+style.fontFamily
-    ctx.letterSpacing = style.letterSpacing === 'normal' ? '0px' : style.letterSpacing
-    ctx.textBaseline = 'middle'
-    const node = child.firstChild!
-    for (const match of node.textContent!.matchAll(/\S+/gu)) {
-      const i = match.index!
-      range.setStart(node,i)
-      range.setEnd(node,i+match[0].length)
-      const r = range.getBoundingClientRect()
-      ctx.fillText(match[0],r.left-bounds.left,r.top-bounds.top+r.height/2)
-    }
-  }
   return ctx.canvas
 }
 
 export function pageEdges() {
   const ctx = drawing(512,128)
-  ctx.fillStyle = '#e6decd'
+  ctx.fillStyle = '#e4d0ac'
   ctx.fillRect(0,0,512,128)
-  for (let i=0; i<128; i+=2) {
+  for (let i=0; i<128; i+=5) {
     ctx.fillStyle = 'rgba(81,55,33,' + Math.random()*.5 + ')'
-    ctx.fillRect(0,i,512,1)
+    ctx.fillRect(0,i,512,2)
+  }
+  for(const y of [0,37,78,123]) {
+    ctx.fillStyle = '#74533594'
+    ctx.fillRect(0,y,512,5)
+    ctx.fillStyle = '#fff7d1'
+    ctx.fillRect(0,y+5,512,3)
   }
   return ctx.canvas
 }

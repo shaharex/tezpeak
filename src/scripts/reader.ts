@@ -10,7 +10,7 @@ const previous = controls.querySelector<HTMLButtonElement>('.previous')!
 const next = controls.querySelector<HTMLButtonElement>('.next')!
 const previousLabel = previous.getAttribute('aria-label')
 const nextLabel = next.getAttribute('aria-label')
-const counter = controls.querySelector('b')!
+const services = controls.querySelectorAll('.chapter-links a')
 const motion = document.querySelector<HTMLButtonElement>('#motion')!
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
 const device = navigator as Navigator & {deviceMemory?: number; connection?: {saveData?: boolean}}
@@ -34,19 +34,21 @@ try { disabled = localStorage.getItem('tezpeak-motion') === 'off' } catch { /* O
 function activate(index: number) {
   page = index
   reader.dataset.page = String(index)
-  reader.dataset.section = ids[index || 1]
+  reader.dataset.section = ids[index]
   chapters.forEach((chapter, i) => {
     chapter.classList.toggle('current', index === i + 1)
     chapter.inert = index !== i + 1
   })
   reader.querySelector<HTMLElement>('.opener')!.inert = index !== 0
+  services.forEach((link,i) => {
+    if(index===i+1) link.setAttribute('aria-current','location')
+    else link.removeAttribute('aria-current')
+  })
   if (index > 0) {
     previous.querySelector('span')!.textContent = labels[index-1]
     next.querySelector('span')!.textContent = labels[index+1]
     previous.setAttribute('aria-label',labels[index-1] + ' · ' + previousLabel)
     next.setAttribute('aria-label',labels[index+1] + ' · ' + nextLabel)
-    counter.textContent = String(index).padStart(2,'0')
-    controls.style.setProperty('--read', (index/chapters.length)*100 + '%')
   }
   reader.dispatchEvent(new Event('chapterchange'))
 }
@@ -55,6 +57,7 @@ function stop() {
   cancelAnimationFrame(frame)
   busy = queued = undefined
   reader.classList.remove('flipping')
+  chapters.forEach(c=>c.classList.remove('arriving'))
 }
 function fallback() {
   const target=queued ?? busy
@@ -83,6 +86,7 @@ async function configure() {
   stop()
   const enabled = !lowPower && !failed && !reduce.matches
   motion.hidden = !enabled
+  reader.classList.toggle('still',!animateBook())
   motion.setAttribute('aria-pressed',String(enabled && !disabled))
   if (failed) return
   if(target) return finish(target)
@@ -91,11 +95,11 @@ async function configure() {
   loading = true
   try {
     const [{ createBook }] = await Promise.all([
-      import('./book3d'), cover.querySelector('img')!.decode().catch(() => {}), document.fonts.ready,
+      import('./book3d'), document.fonts.ready,
     ])
     if (failed) return
     reader.classList.add('rendered')
-    book = createBook(canvas,cover,sheets,chapters)
+    book = createBook(canvas,cover,chapters)
     repaint()
     // A direct hash may have scrolled to the padded static chapter while
     // WebGL loaded. Align the interactive spread beneath the sticky header.
@@ -125,7 +129,7 @@ function finish({to,focus,historyMode}:Turn):void {
 function turn(to:number,focus=false,historyMode:Turn['historyMode']='replace'):void {
   if(to<0 || to>chapters.length) return
   const request={to,focus,historyMode}
-  // Let the physical sheet land. Retain only the latest destination, without
+  // Finish the current transition. Retain only the latest destination, without
   // stacking animation loops or adding intermediate chapters to the history.
   if(busy) {
     queued=to===busy.to ? undefined : request
@@ -135,10 +139,6 @@ function turn(to:number,focus=false,historyMode:Turn['historyMode']='replace'):v
   book?.close()
   if(from===to || !book || !animateBook() || scrollY>reader.offsetHeight*.6) return finish(request)
   busy=request
-  const progress = (t:number) => {
-    const x=Math.max(0,Math.min(1,t))
-    return x*x*(3-2*x)
-  }
   try {
     book.resize()
     book.prepare(from,to)
@@ -149,10 +149,9 @@ function turn(to:number,focus=false,historyMode:Turn['historyMode']='replace'):v
       start ??= time
       const t=(time-start)/1000
       if(t>=1) return finish(request)
-      const sheet=progress((t-.12)/.56)
-      const reveal=t<.5 ? 1-progress(t/.24) : (t-.5)*2
       try {
-        book!.render(to>from ? sheet : 1-sheet,reveal,t<.5 ? from : to)
+        if(to && t>.47) chapters[to-1].classList.add('arriving')
+        book!.render(t)
         frame=requestAnimationFrame(animate)
       } catch { fallback() }
     }
@@ -173,7 +172,7 @@ next.addEventListener('click', () => step(1))
 document.addEventListener('click', event => {
   if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
   const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#"]')
-  if (!link) return
+  if (!link || link.hash==='#contact') return
   const index = ids.indexOf(link.hash.slice(1))
   if (index === -1) {
     book?.close()
@@ -198,7 +197,7 @@ function canStep(dir: number, horizontal = false) {
 }
 let lastWheel = 0, distance = 0, taken = false
 function onWheel(event: WheelEvent) {
-  if ((event.target as Element).closest('.tag')) return
+  if ((event.target as Element).closest('.reading-admissions .paper,.case-player')) return
   if (event.ctrlKey || event.metaKey || event.defaultPrevented || Math.abs(event.deltaX) > Math.abs(event.deltaY) || !event.deltaY) return
   const now = performance.now()
   if (now-lastWheel > 160) { distance = 0; taken = false }
@@ -224,7 +223,7 @@ reader.addEventListener('wheel',onWheel,{passive:false})
 
 let touch: {x: number; y: number; dir: number; claimed: boolean} | undefined
 reader.addEventListener('touchstart', e => {
-  if ((e.target as Element).closest('.tag')) { touch=undefined; return }
+  if ((e.target as Element).closest('.reading-admissions .paper,.case-player')) { touch=undefined; return }
   const t = e.touches[0]
   touch = e.touches.length === 1 ? {x:t.clientX,y:t.clientY,dir:0,claimed:false} : undefined
 },{passive:true})
@@ -253,8 +252,8 @@ reader.addEventListener('touchend',() => {
 })
 reader.addEventListener('touchcancel', () => { touch = undefined })
 document.addEventListener('keydown', e => {
-  if (e.altKey || e.metaKey || e.ctrlKey || e.defaultPrevented || e.repeat) return
-  if ((e.target as Element).closest('input,textarea,button,select,summary,nav,a[href="#contact"]')) return
+  if (document.querySelector('dialog[open]') || e.altKey || e.metaKey || e.ctrlKey || e.defaultPrevented || e.repeat) return
+  if ((e.target as Element).closest('input,textarea,button,select,summary,nav,a[href="#contact"],.reading-admissions .paper,.case-player')) return
   const dir = ['ArrowLeft','PageUp','ArrowUp'].includes(e.key) ? -1 :
     ['ArrowRight','PageDown','ArrowDown',' '].includes(e.key) ? 1 : 0
   if (!dir || !canStep(dir,e.key === 'ArrowRight' || e.key === 'ArrowLeft')) return
@@ -281,4 +280,5 @@ const observer = new ResizeObserver(repaint)
 observer.observe(reader)
 observer.observe(sheets)
 observer.observe(cover)
+observer.observe(reader.querySelector('.stage')!)
 configure()

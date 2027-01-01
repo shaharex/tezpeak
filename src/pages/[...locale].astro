@@ -5,7 +5,7 @@ import '@fontsource/dm-mono/latin-400.css'
 import '../styles/site.css'
 import { services, translations, localePath, defaultLocale, type Copy } from '../i18n'
 import Book from '../components/Book.astro'
-import Contact from '../components/Contact.astro'
+import Enquiry from '../components/Enquiry.astro'
 import Icon from '../components/Icon.astro'
 
 export function getStaticPaths() {
@@ -41,8 +41,8 @@ const policy = import.meta.env.PUBLIC_PRIVACY_URL
           TezPeak
         </a>
         <nav id="navigation" aria-label={t.nav.main}>
-          {services.map((name, i) => (
-            <a href={'#' + name} data-link={name} aria-current={i === 0 ? 'location' : undefined}>{t.services[name].name}</a>
+          {services.map(name => (
+            <a href={'#' + name} data-link={name}>{t.services[name].name}</a>
           ))}
           <a href="#about" data-link="about">{t.nav.about}</a>
           {locales.length > 1 && <details class="languages">
@@ -71,7 +71,7 @@ const policy = import.meta.env.PUBLIC_PRIVACY_URL
           </div>
         </div>
       </section>
-      <Contact copy={t} policy={policy} />
+      <Enquiry copy={t} policy={policy} />
     </main>
     <footer>
       <div class="wrap footer-inner">

@@ -1,0 +1,91 @@
+---
+import { services, type Copy } from '../i18n'
+import Icon from './Icon.astro'
+import '../styles/form.css'
+import '../styles/enquiry.css'
+interface Props { copy: Copy; policy?: string }
+const { copy, policy } = Astro.props
+const t = copy.form
+---
+<section class="contact" data-part="contact" aria-label={copy.nav.contact}>
+  <div class="sheet-slot">
+    <div class="enquiry-paper">
+      <button class="close-sheet" type="button" aria-label={copy.book.close}><Icon name="close" size={22}/></button>
+      <h2 id="contact" tabindex="-1">{copy.nav.contact}</h2>
+      <p class="enquiry-intro">{t.intro}</p>
+      <p class="preview">{t.preview}</p>
+      <form method="post" action="/api/enquiry" id="enquiry" data-live="false"
+        data-invalid={t.invalid} data-email={t.invalidEmail} data-consent={t.invalidConsent}
+        data-number={t.invalidNumber} data-user={t.invalidUser} data-choose={t.choose}>
+        <fieldset class="field" id="direction">
+          <legend>{t.direction}</legend>
+          <div class="services">
+            {services.map(key => (
+              <label>
+                <input type="radio" name="direction" value={key} required data-hint={copy.services[key].hint}/>
+                <img src={'/brand/'+key+'.webp'} width="60" height="45" alt=""/>
+                {copy.services[key].name}
+              </label>
+            ))}
+          </div>
+          <small class="invalid" hidden></small>
+        </fieldset>
+        <fieldset class="reply-method">
+          <legend>{t.channel}</legend>
+          <div class="channels">
+            <label><input type="radio" name="channel" value="email" checked /> {t.email}</label>
+            <label><input type="radio" name="channel" value="messenger" /> {t.messenger}</label>
+          </div>
+        </fieldset>
+        <fieldset class="apps" hidden disabled>
+          <legend>{t.messengerApp}</legend>
+          <div>
+            <label><input type="radio" name="app" value="whatsapp" data-label={t.whatsapp} checked/>WhatsApp</label>
+            <label><input type="radio" name="app" value="telegram" data-label={t.telegram}/>Telegram</label>
+            <label><input type="radio" name="app" value="wechat" data-label={t.wechat}/>WeChat</label>
+          </div>
+        </fieldset>
+        <div class="pair">
+          <div class="field">
+            <label for="name">{t.name}</label>
+            <input type="text" name="name" id="name" required maxlength="100" autocomplete="name" />
+            <small class="invalid" hidden></small>
+          </div>
+          <div class="field">
+            <label for="reply" data-email={t.emailAddress}>{t.emailAddress}</label>
+            <input type="email" name="contact" id="reply" required maxlength="180" autocomplete="email" spellcheck="false" />
+            <small class="invalid" hidden></small>
+          </div>
+        </div>
+        <div class="field">
+          <label for="message">{t.message} <span>({t.optional})</span></label>
+          <textarea rows="2" name="message" id="message" maxlength="2400" autocomplete="off" placeholder={t.hint}></textarea>
+        </div>
+        <div class="trap" aria-hidden="true">
+          <input name="website" tabindex="-1" autocomplete="off" aria-label={t.website} />
+        </div>
+        <div class="field">
+          <label class="consent">
+            <input type="checkbox" name="consent" value="yes" required id="consent" />
+            <span>{t.consent} {policy && <a href={policy} target="_blank" rel="noopener">{t.privacy}</a>}</span>
+          </label>
+          <small class="invalid" hidden></small>
+        </div>
+        <div class="send">
+          <button class="button" type="submit" disabled>
+            <span>{t.send}</span><Icon name="up-right" size={18}/>
+          </button>
+          <p role="status" data-check={t.previewResult} data-failure={t.error} data-sending={t.sending}></p>
+        </div>
+      </form>
+      <div class="receipt" hidden tabindex="-1" role="status">
+        <p><Icon name="check" size={28}/>{t.sent}</p>
+        <button type="button" class="text-link">{t.another}<Icon name="right" size={18}/></button>
+      </div>
+    </div>
+  </div>
+</section>
+<dialog class="contact-sheet" aria-labelledby="contact"></dialog>
+<script>
+  import '../scripts/enquiry'
+</script>

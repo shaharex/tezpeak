@@ -36,7 +36,7 @@ const about = document.querySelector<HTMLElement>('.about')!
 function update() {
   const y = innerHeight * .35
   const current = reader.getBoundingClientRect().bottom > y
-    ? reader.dataset.section || 'education'
+    ? reader.dataset.section
     : about.getBoundingClientRect().bottom > y ? 'about' : ''
   for (const link of links) {
     if (current === link.dataset.link) link.setAttribute('aria-current', 'location')

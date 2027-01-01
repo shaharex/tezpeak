@@ -1,0 +1,379 @@
+.admissions { color: var(--slate); line-height: 1.48; overflow-wrap: anywhere }
+.admissions :is(h3, strong) { color: var(--carbon) }
+.admission-bar { display: none }
+.rendered .admission-bar { display: flex; align-items: center; justify-content: space-between; flex: none }
+.step-switch { display: flex; padding: 2px 3px 0 0 }
+.step-switch .pin { position: relative; inset: auto !important; transform: none; width: 42px; height: 42px; font-size: 13px }
+.step-switch .pin::before { inset: 4px; box-shadow: none; border-color: transparent; background: transparent }
+.step-switch .pin:is([aria-expanded=true],:focus-visible)::before { background: var(--red) }
+.step-switch .pin:not([aria-expanded=true],:focus-visible):hover { color: var(--red) }
+.step-switch .pin:not([aria-expanded=true]):hover::before { border-color: var(--red) }
+.rendered .reading-admissions .stage { cursor: grab }
+.reader:has(.watching) .book-canvas { visibility: hidden }
+.admissions :is(.back-chapter, .admission-title, [role=tablist], .story-controls),
+.rendered .admissions,
+.rendered .admission-body h3,
+.rendered .reading-admissions .paper > :is(h2, .summary) { display: none }
+.admission-step ul { list-style: none; margin-top: .9em; padding: 0 }
+.admission-step li { display: flex; align-items: baseline; gap: .8em; color: var(--carbon) }
+.admission-step li + li { margin-top: .35em }
+.admission-step li::before {
+  content: '';
+  flex: none;
+  width: .38em;
+  height: .38em;
+  transform: translateY(-.12em) rotate(45deg);
+  background: var(--red);
+}
+.student-story { margin: 0 }
+.student-story + .student-story { margin-top: 1.25em }
+.student-story figcaption { display: flex; align-items: center; gap: .85em; margin-bottom: .8em }
+.student-story figcaption p { font-size: .86em }
+.student-story:not(.case-story) figcaption > :is(span, img) {
+  width: 2.8em;
+  height: 2.8em;
+  object-fit: cover;
+  border-radius: 50%;
+  background: var(--sheet);
+  color: var(--red);
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.student-story blockquote { font-size: 1.17em; letter-spacing: -.025em; margin: 0; color: var(--carbon) }
+.institutions { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); padding: 0 }
+.institutions li { display: flex; flex-direction: column; align-items: center; text-align: center; font-size: .86em }
+
+.rendered .reading-admissions .paper {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: center;
+  height: min(100% - 36px, 520px);
+  min-height: 0;
+  min-width: 0;
+  z-index: 3;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  text-align: left;
+}
+.rendered .reading-admissions .admissions {
+  width: min(100%, 590px);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  font-size: clamp(17px,1.28vw,19px);
+  letter-spacing: -.012em;
+}
+.rendered .admissions .back-chapter {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: .9em;
+  min-height: 44px;
+  align-self: start;
+  font-weight: 530;
+}
+.rendered .admission-title {
+  display: block;
+  margin: clamp(8px,1.5svh,18px) 0;
+  font-size: clamp(34px,3.55vw,56px);
+  font-weight: 650;
+  line-height: 1.04;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+}
+.admission-title:focus { outline: none }
+.admission-deck { min-height: 0 }
+.rendered .admission-deck:not(:has([role=tablist])) {
+  margin-block: 10px 4px;
+  background: var(--leaf);
+  border-radius: 5px;
+  box-shadow: 0 6px 15px #51351d18, 2px -5px #efe1c8, -2px -9px #dfb5a5, 3px -13px #dfb570;
+}
+.rendered .admission-deck:not(:has([role=tablist])) .admission-body {
+  padding: var(--gutter);
+  font-size: clamp(14px,1.16vw,18px);
+}
+.rendered .admission-deck {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  isolation: isolate;
+  position: relative;
+  --leaf: #fffaf0;
+  --gutter: clamp(16px, 1.8vw, 32px);
+}
+.rendered .admission-body { margin: 0; min-height: 0; flex: 1; overscroll-behavior: contain; overflow: auto; scrollbar-width: thin }
+.rendered .admission-deck:has([role=tablist]) .admission-body {
+  padding: 6px var(--gutter) 14px;
+  font-size: clamp(15px,1.12vw,18px);
+}
+.rendered .reading-admissions .paper:has([role=tablist]) {
+  height: min(calc(100% - 18px), 644px);
+  padding-left: 1vw;
+  padding-right: clamp(32px,5vw,110px);
+  overflow: visible;
+}
+.rendered .admissions:has([role=tablist]) { max-width: 610px }
+.rendered .admissions:has([role=tablist]) .admission-title {
+  font-size: clamp(30px, min(3.05vw, 5.55svh), 52px);
+  margin: clamp(5px,1svh,12px) 0 clamp(19px,3.3svh,36px);
+}
+.admissions [role=tab] {
+  display: flex;
+  align-items: center;
+  gap: .55em;
+  min-height: 42px;
+  color: var(--carbon);
+  font-size: .95em;
+  letter-spacing: -.025em;
+  font-weight: 560;
+}
+.admissions button:not(.pin):hover { color: var(--red) }
+.admissions [role=tab][aria-selected=true] { color: var(--red) }
+.rendered .admissions [role=tablist] { display: flex; justify-content: space-between; gap: 6px; border-bottom: 1px solid var(--rule) }
+.admissions .lift { display: none }
+.rendered .admissions [aria-selected=true] { box-shadow: inset 0 -2px var(--red) }
+.rendered .admissions .admission-panel:focus-visible { outline-offset: -3px }
+.rendered .reading-admissions .paper .button { margin-top: clamp(12px,2.4svh,26px); flex: none }
+.reading-admissions .paper .button:focus-visible { outline: 2px solid white; outline-offset: -5px }
+.reader.rendered:has(.reading-admissions)::before { opacity: .22 }
+.rendered .admissions .admission-step ul { margin-top: .7em }
+.rendered .admissions .admission-step li + li { margin-top: .24em }
+.rendered .story-controls { display: flex; float: right; align-items: center; gap: 3px; font: 13px var(--mono) }
+.story-controls button { display: grid; place-items: center; width: 40px; height: 40px; color: var(--carbon) }
+.rendered .student-story { margin: 0 }
+.rendered .student-story figcaption { margin-bottom: .65em }
+.rendered .student-story blockquote { font-size: clamp(17px, 1.52vw, 25px); line-height: 1.36; text-wrap: pretty }
+.rendered .student-story figcaption > span { background: #f1dfc9 }
+.institutions { margin: 0; gap: 1px; background: #d4cabb; border: 1px solid #d4cabb }
+.institutions li {
+  justify-content: center;
+  background: var(--leaf, var(--sheet));
+  min-height: clamp(58px,8.5svh,88px);
+  padding: 5px 3px;
+  line-height: 1.1;
+  gap: 4px;
+}
+.institutions strong { font-size: clamp(12px,1.1vw,18px); font-weight: 790; letter-spacing: -.055em }
+.institutions li:nth-child(3n+1) strong { font: bold clamp(13px,1.24vw,20px)/1 Georgia,serif; letter-spacing: -.045em }
+.institutions li:nth-child(3n+2) strong { font-weight: 600; letter-spacing: -.03em; font-style: italic; font-synthesis: style }
+.institutions li span { font-size: 11px }
+.institutions img { max-width: 85%; height: 36px; object-fit: contain }
+.case-story { margin: 0 }
+.film-cover { display: grid; grid-template-columns: minmax(0,1fr); justify-items: center; gap: 8px; font-size: .89em; font-weight: 540; color: var(--carbon) }
+.film-cover span {
+  display: grid;
+  place-items: center;
+  width: min(100%,clamp(76px,calc(42svh - 216px),124px));
+  grid-template-columns: minmax(0,1fr);
+  grid-template-rows: minmax(0,1fr);
+  aspect-ratio: 1;
+  padding: 3px;
+  background: #fffaf0;
+  border-radius: 50%;
+  border: 1.5px solid var(--red);
+}
+.film-cover img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; border-radius: inherit }
+.film-cover:is(:hover,:focus-visible,[aria-current]) { color: var(--red) }
+.film-cover:is(:hover,:focus-visible,[aria-current]) span { box-shadow: 0 0 0 2px var(--red) }
+.rendered .story-strip { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 3 * var(--gap)) / 4); --gap: clamp(8px,1.2vw,22px); gap: var(--gap); overflow-x: auto; padding: 6px; scroll-snap-type: x proximity }
+.rendered .case-story { scroll-snap-align: center }
+.rendered .case-story figcaption { display: none }
+.case-story figcaption a { color: var(--red) }
+.case-story figcaption a svg { vertical-align: middle }
+.rendered .story-strip:has([aria-current]:not([data-photo])) {
+  display: block;
+  & .case-story { display: flex; gap: 1.3em; align-items: start }
+  & .case-story:not(:has([aria-current])) { display: none }
+  & .film-cover { width: 22%; flex: none; font-size: 0 }
+  & figcaption { display: block }
+}
+.case-story .case-summary { color: var(--carbon); margin-block: .3em }
+.reader:not(.rendered) .case-story { display: flex; gap: 1.5em; margin-block: 16px }
+.reader:not(.rendered) .film-cover { flex: none; width: 25% }
+.reader:not(.rendered) .admission-panel { margin-top: 24px }
+
+/* The compact stack keeps the tabs in reading order, with the selected page directly below its tab. */
+@media (min-width: 760px) and (min-aspect-ratio: 19/20) and (min-height: 670px) {
+  .rendered .chapter .admission-deck:has([role=tablist]) {
+    filter: drop-shadow(0 9px 10px #51351d1a);
+    --edge: clamp(36px,5.15svh,53px);
+  }
+  .rendered .chapter .admissions [role=tablist] { display: contents; flex-direction: column }
+  .chapter .admission-deck [role=tab] {
+    position: relative;
+    padding: 0 var(--gutter);
+    height: var(--edge);
+    min-height: var(--edge);
+    box-shadow: none;
+    font-size: clamp(16px,1.46vw,22px);
+    font-weight: 600;
+    --angle: -1.1deg;
+    --stock: #dfb570;
+    --inset: 2.8%;
+    order: 0;
+    z-index: 1;
+    rotate: var(--angle);
+    margin-inline: var(--inset);
+  }
+  .chapter [role=tab]::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 -28px;
+    border-radius: 5px;
+    background: var(--stock);
+    box-shadow: 0 -1px 0 #6c472b11, 0 -4px 12px #5b36241c;
+  }
+  .chapter .admission-deck [data-card=partners] { order: 2; z-index: 2; --angle: .75deg; --stock: #dfb5a5; --inset: 1.2% }
+  .chapter .admission-deck [data-card=reviews] { order: 4; z-index: 3; --angle: -.9deg; --stock: #efe1c8; --inset: 1.7% }
+  .chapter .admission-deck [data-card=cases] { order: 6; z-index: 4; --angle: .65deg; --stock: #ecd0a0; --inset: .8% }
+  .chapter .admission-deck:has([role=tablist]) .admission-body {
+    order: 1;
+    z-index: 1;
+    background: var(--leaf);
+    border-radius: 0 0 5px 5px;
+    padding-bottom: 12px;
+  }
+  .chapter .admission-deck:has([data-card=partners][aria-selected=true]) .admission-body { order: 3; z-index: 2 }
+  .chapter .admission-deck:has([data-card=reviews][aria-selected=true]) .admission-body { order: 5; z-index: 3 }
+  .chapter .admission-deck:has([data-card=cases][aria-selected=true]) .admission-body { order: 7; z-index: 4 }
+  .chapter .admission-deck [role=tab][aria-selected=true] { rotate: none; margin: 0; font-size: clamp(20px,1.85vw,28px); padding-top: 7px }
+  .chapter [aria-selected=true]::before { background: var(--leaf); bottom: 0; border-radius: 5px 5px 0 0 }
+  .chapter .lift { margin-left: auto; display: flex }
+  .chapter [aria-selected=true] .lift { display: none }
+  .chapter .admissions [role=tab]:last-child::before { bottom: 0 }
+  .chapter .admissions [role=tab]:not([aria-selected=true]):hover { color: #701917; translate: 0 -3px }
+  .chapter .admission-deck .story-strip { align-items: start }
+}
+
+@media (min-width: 760px) and (min-aspect-ratio: 19/20) {
+  .rendered .reading-admissions .paper:not(:has([role=tablist])) { max-height: 445px }
+}
+@media (max-width: 759px), (max-aspect-ratio: 19/20), (max-height: 669px) {
+  .rendered .reading-admissions .admissions { width: 100%; font-size: clamp(14px,3.8vw,17px); line-height: 1.42 }
+  .rendered .reading-admissions .admissions .admission-title { font-size: clamp(22px,6.5vw,34px); margin: 2px 0 10px }
+  .rendered .admissions .back-chapter { min-height: 36px }
+  .rendered .admissions .admission-bar { min-height: 36px }
+  .rendered .admissions [role=tab] { min-height: 37px; font-size: clamp(12px,3.35vw,16px) }
+  .rendered .admission-deck:has([role=tablist]) { --gutter: 12px; background: var(--leaf); border-radius: 4px; box-shadow: 2px -4px #dfb570,-2px -7px #bc6551,0 5px 10px #38101014 }
+  .rendered .admissions [role=tablist] { margin-inline: var(--gutter) }
+  .rendered .chapter .admission-deck:has([role=tablist]) .admission-body { padding: 8px var(--gutter); font-size: 14px }
+  .rendered .reading-admissions .paper .button { margin-top: 12px }
+  .rendered .student-story blockquote { font-size: 16px }
+  .rendered .story-controls > span { display: none }
+  .rendered .admissions .admission-step li + li { margin-top: .2em }
+  .rendered .story-strip { --gap: 7px; padding: 4px }
+  .rendered .film-cover { font-size: 12px; gap: 4px }
+  .rendered .chapter .film-cover span { width: min(100%, 10svh); padding: 2px }
+  .rendered .institutions li { min-height: 49px }
+  .rendered .institutions strong { font-size: 12px }
+  .reader.rendered:has(.reading-admissions)::before { opacity: .1 }
+}
+@media (max-width: 759px), (max-aspect-ratio: 19/20) {
+  .rendered .chapter.reading-admissions .paper {
+    grid-row: 1 / -1;
+    align-self: end;
+    height: min(max(53%, 314px), 395px);
+    padding: 0 6vw 14px;
+    align-items: center;
+  }
+  .rendered .chapter .admission-deck:has([role=tablist]) .admission-body { padding-inline: var(--gutter) }
+  .rendered .chapter .paper .button { width: min(100%,610px) }
+}
+@media (max-height: 695px) and (max-width: 759px), (max-height: 575px) {
+  .rendered .chapter.reading-admissions .paper { height: min(63%,314px) }
+  .rendered .reading-admissions .admissions { overflow: auto; overscroll-behavior: contain }
+  .rendered .admission-bar { position: sticky; top: 0; background: var(--paper); z-index: 1 }
+  .rendered .admission-deck { flex: none }
+  .rendered .admission-body { overflow: visible; flex: none }
+}
+@media (max-width: 759px) and (max-height: 650px) {
+  .rendered .admissions:has([role=tab][aria-selected=true]:not([data-card=overview])) .admission-title { display: none }
+  .rendered .admissions [role=tablist] { margin-top: 6px }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 6/5) {
+  .rendered .chapter.reading-admissions .paper { grid-area: text; height: 100%; padding: 0 4vw 8px 0 }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rendered:not(.still) .reading-admissions :is(.admission-title, .admission-step, .student-story, .institutions),
+  .rendered:not(.still,.flipping) .chapter:not(.reading-admissions) .paper > :is(h2,.summary) {
+    animation: reveal-admission .32s ease-out both;
+  }
+  .rendered:not(.still) .admissions [role=tab] { transition: translate .24s, rotate .32s, margin .32s }
+  .rendered:not(.still) .admission-deck:has([role=tablist]) .admission-panel { animation: open-sheet .34s ease-out both }
+  @keyframes open-sheet { from { opacity: 0; transform: translateY(-9px) } }
+  @keyframes reveal-admission { from { opacity: 0 } }
+}
+.close-film {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  background: var(--sheet);
+  color: var(--red);
+  border-radius: 50%;
+}
+.close-film:hover { background: var(--red); color: white }
+.photo-story { position: absolute; inset: 0; display: grid; align-items: end; overflow: auto }
+.photo-story img { position: absolute; width: 100%; height: 100%; object-fit: cover }
+.photo-story figcaption { position: relative; padding: 60px 20px 22px; background: linear-gradient(transparent,#000c 40%); font-size: 14px }
+.photo-story strong { font-size: 24px }
+.photo-story .case-summary { margin-top: .7em }
+.case-player {
+  grid-area: scene;
+  z-index: 4;
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  align-self: center;
+  height: 95%;
+  aspect-ratio: 9/16;
+  max-width: 94%;
+  background: var(--carbon);
+  color: white;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.case-player video { position: absolute; width: 100%; height: 100%; object-fit: contain }
+.reel-preview { position: absolute; inset: 0; display: grid; align-items: end; justify-items: center; padding: 12px }
+.reel-preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.reel-preview span {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--sheet);
+  color: var(--carbon);
+  border-radius: 5px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+.reel-preview:is(:hover,:focus-visible) span { color: var(--red) }
+.reel-preview:focus-visible { outline-offset: -3px }
+.close-film { position: absolute; top: 12px; right: 12px; z-index: 1 }
+.case-player > p { padding: 24px; text-align: center }
+.case-player > p a { text-decoration: underline }
+@media (max-width: 759px), (max-aspect-ratio: 19/20) {
+  /* Preserve the model's framing when a phone rotates during playback. */
+  .rendered .watching .admissions { justify-content: end }
+  .watching .admissions > :not(.admission-bar) { display: none }
+  .case-player { grid-row: 1 / -1; height: calc(100% - 134px); align-self: start; margin-top: 6px }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 6/5) {
+  .rendered .watching .admissions { justify-content: start }
+  .case-player { grid-area: scene; height: 95%; margin: 0; align-self: center }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reader:not(.still) .case-player { animation: reveal-admission .32s ease-out both }
+}
+
