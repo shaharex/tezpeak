@@ -10,6 +10,8 @@
 | `npm run build` | Готовые страницы в `dist/client/` и Node-сервер в `dist/server/` |
 | `npm run preview` | Просмотр последней сборки |
 | `npm start` | Запуск собранного Node-сервера с переменными окружения хостинга |
+
+На Vercel команда из `vercel.json` включает адаптер Vercel. Он публикует страницы и ресурсы в корне сайта и собирает `/api/enquiry` как функцию. В настройках проекта используйте пресет **Astro** и оставьте **Output Directory** без переопределения. Для рабочего приёма заявок задайте `GOOGLE_SCRIPT_URL` и `GOOGLE_SCRIPT_SECRET` в переменных окружения проекта.
 | `npm test -- --project=chrome` | Проверки в установленном Chrome после сборки |
 | `npx playwright install webkit firefox`, затем `npm test` | Весь набор тестов на последней сборке, включая мобильный WebKit и Firefox |
 

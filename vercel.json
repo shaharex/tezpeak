@@ -1,0 +1,5 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "astro",
+  "buildCommand": "TEZPEAK_BUILD_TARGET=vercel npm run build"
+}
